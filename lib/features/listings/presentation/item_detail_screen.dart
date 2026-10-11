@@ -8,6 +8,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/common.dart';
 import '../../../shared/models/item.dart';
 import '../../auth/providers/auth_providers.dart';
+import '../../chat/providers/chat_providers.dart';
 import '../../verification/presentation/verification_banner.dart';
 import '../providers/items_providers.dart';
 import 'widgets/item_widgets.dart';
@@ -548,8 +549,33 @@ class _BottomBar extends ConsumerWidget {
                         ],
                       ),
                     ),
+                    IconButton.outlined(
+                      key: const Key('chat-with-lender'),
+                      tooltip: 'Chat with lender',
+                      style: IconButton.styleFrom(
+                        minimumSize: const Size(52, 52),
+                      ),
+                      onPressed: () async {
+                        if (!await ensureVerified(context, ref) ||
+                            !context.mounted) {
+                          return;
+                        }
+                        try {
+                          final id = await ref
+                              .read(chatRepositoryProvider)
+                              .openForItem(item.id);
+                          if (context.mounted) context.push('/chats/$id');
+                        } catch (e) {
+                          if (context.mounted) {
+                            showSnack(context, friendlyError(e));
+                          }
+                        }
+                      },
+                      icon: const Icon(Icons.chat_bubble_outline_rounded),
+                    ),
+                    const SizedBox(width: 10),
                     SizedBox(
-                      width: 190,
+                      width: 170,
                       child: FilledButton(
                         key: const Key('request-to-borrow'),
                         onPressed: item.status != ItemStatus.active

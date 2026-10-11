@@ -4,12 +4,15 @@ import 'package:borrowsafe/features/auth/data/auth_repository.dart';
 import 'package:borrowsafe/features/auth/providers/auth_providers.dart';
 import 'package:borrowsafe/features/borrowing/data/borrowings_repository.dart';
 import 'package:borrowsafe/features/borrowing/providers/borrowing_providers.dart';
+import 'package:borrowsafe/features/chat/data/chat_repository.dart';
+import 'package:borrowsafe/features/chat/providers/chat_providers.dart';
 import 'package:borrowsafe/features/listings/data/explore_filters.dart';
 import 'package:borrowsafe/features/listings/data/items_repository.dart';
 import 'package:borrowsafe/features/listings/providers/items_providers.dart';
 import 'package:borrowsafe/features/verification/data/verification_repository.dart';
 import 'package:borrowsafe/features/verification/providers/verification_providers.dart';
 import 'package:borrowsafe/core/utils/formatters.dart';
+import 'package:borrowsafe/shared/models/borrowing.dart';
 import 'package:borrowsafe/shared/models/item.dart';
 import 'package:borrowsafe/shared/models/profile.dart';
 import 'package:borrowsafe/shared/models/university.dart';
@@ -218,6 +221,28 @@ class FakeItemsRepository implements ItemsRepository {
 }
 
 class FakeBorrowingsRepository implements BorrowingsRepository {
+  final borrowings = <Borrowing>[];
+  final performed = <(String, BorrowingAction)>[];
+
+  @override
+  Future<List<Borrowing>> fetchMine(
+    String userId, {
+    required bool asLender,
+  }) async => borrowings
+      .where((b) => (asLender ? b.lender.id : b.borrower.id) == userId)
+      .toList();
+
+  @override
+  Future<Borrowing?> fetch(String id) async =>
+      borrowings.where((b) => b.id == id).firstOrNull;
+
+  @override
+  Future<void> perform(String borrowingId, BorrowingAction action) async =>
+      performed.add((borrowingId, action));
+
+  @override
+  void Function() watch(String userId, void Function() onChange) => () {};
+
   final requests =
       <
         ({
@@ -251,12 +276,28 @@ class FakeBorrowingsRepository implements BorrowingsRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class FakeChatRepository implements ChatRepository {
+  final conversations = <ConversationSummary>[];
+
+  @override
+  Future<List<ConversationSummary>> fetchConversations() async => conversations;
+
+  @override
+  void Function() watchIncoming(String userId, void Function() onMessage) =>
+      () {};
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 List<Override> fakeOverrides(
   FakeAuthRepository auth, {
   FakeVerificationRepository? verification,
   FakeItemsRepository? items,
   FakeBorrowingsRepository? borrowings,
+  FakeChatRepository? chat,
 }) => [
+  chatRepositoryProvider.overrideWithValue(chat ?? FakeChatRepository()),
   authRepositoryProvider.overrideWithValue(auth),
   verificationRepositoryProvider.overrideWithValue(
     verification ?? FakeVerificationRepository(),
@@ -272,3 +313,54 @@ const invalidCredentials = AuthException(
   'Invalid login credentials',
   statusCode: '400',
 );
+
+const lenderSummary = OwnerSummary(
+  id: 'owner-1',
+  fullName: 'Seoyeon Park',
+  isVerified: true,
+);
+const borrowerSummary = OwnerSummary(
+  id: 'user-1',
+  fullName: 'Minjun Kim',
+  isVerified: true,
+);
+
+Borrowing testBorrowing({
+  String id = 'b-1',
+  BorrowingStatus status = BorrowingStatus.pending,
+  int pricePerDay = 5000,
+  int deposit = 20000,
+  OwnerSummary lender = lenderSummary,
+  OwnerSummary borrower = borrowerSummary,
+  DateTime? lenderHandoverAt,
+  DateTime? borrowerHandoverAt,
+  DateTime? borrowerReturnAt,
+  DateTime? lenderReturnAt,
+  DateTime? end,
+}) {
+  final today = kstToday();
+  return Borrowing(
+    id: id,
+    item: const BorrowingItem(
+      id: 'item-1',
+      title: 'Canon EOS Camera',
+      categorySlug: 'photography',
+    ),
+    borrower: borrower,
+    lender: lender,
+    startDate: today.add(const Duration(days: 1)),
+    endDate: end ?? today.add(const Duration(days: 3)),
+    days: 3,
+    pricePerDay: pricePerDay,
+    depositAmount: deposit,
+    feeTotal: pricePerDay * 3,
+    paymentMethodDb: pricePerDay == 0 ? 'free' : 'pay_at_handover',
+    status: status,
+    createdAt: DateTime.now(),
+    message: 'For my photo club!',
+    lenderHandoverAt: lenderHandoverAt,
+    borrowerHandoverAt: borrowerHandoverAt,
+    borrowerReturnAt: borrowerReturnAt,
+    lenderReturnAt: lenderReturnAt,
+  );
+}

@@ -75,11 +75,15 @@ void main() {
       expect(find.text('Kyungsung University'), findsOneWidget);
 
       await tester.dragUntilVisible(
-      find.widgetWithText(ChoiceChip, 'Books'),
-      find.byWidgetPredicate((w) => w is ListView && w.scrollDirection == Axis.horizontal).first,
-      const Offset(-200, 0),
-    );
-    await tester.tap(find.widgetWithText(ChoiceChip, 'Books'));
+        find.widgetWithText(ChoiceChip, 'Books'),
+        find
+            .byWidgetPredicate(
+              (w) => w is ListView && w.scrollDirection == Axis.horizontal,
+            )
+            .first,
+        const Offset(-200, 0),
+      );
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Books'));
       await tester.pumpAndSettle();
       expect(find.text('Algorithms Textbook'), findsOneWidget);
       expect(find.text('Canon EOS Camera'), findsNothing);

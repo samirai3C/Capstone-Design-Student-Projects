@@ -40,7 +40,7 @@ void main() {
 
       await tester.tap(find.text('Chats'));
       await tester.pumpAndSettle();
-      expect(find.text('Your conversations'), findsOneWidget);
+      expect(find.text('No conversations yet'), findsOneWidget);
 
       await tester.tap(find.text('My Page'));
       await tester.pumpAndSettle();

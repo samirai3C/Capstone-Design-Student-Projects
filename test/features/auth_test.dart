@@ -86,6 +86,7 @@ void main() {
 
     await tester.tap(find.text('My Page'));
     await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(find.text('Log out'), 200);
     await tester.tap(find.text('Log out'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Log out'));

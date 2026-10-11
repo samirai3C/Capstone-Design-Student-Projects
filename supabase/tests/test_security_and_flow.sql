@@ -375,4 +375,45 @@ do $$ begin
 end $$;
 \echo 'booked_ranges OK'
 
+-- ------------------------------------------------------------
+\echo 'TEST 17: borrowers keep seeing a borrowed item after it is paused'
+update items set status = 'paused' where id = '00000000-0000-4000-c000-000000000008';
+select pg_temp.act_as(:A);  -- A is borrowing the speaker (seed)
+do $$ begin
+  assert (select count(*) from items where id = '00000000-0000-4000-c000-000000000008') = 1,
+    'borrower lost access to the borrowed item';
+end $$;
+select pg_temp.act_as(:C);  -- C has nothing to do with it
+do $$ begin
+  assert (select count(*) from items where id = '00000000-0000-4000-c000-000000000008') = 0,
+    'paused item visible to an unrelated student';
+end $$;
+select pg_temp.act_as(null);
+update items set status = 'active' where id = '00000000-0000-4000-c000-000000000008';
+
+\echo 'TEST 18: lender and borrower open the same chat for a borrowing; others cannot'
+select pg_temp.act_as(:B);
+select conversation_for_borrowing('00000000-0000-4000-d000-000000000003') as conv_lender \gset
+select pg_temp.act_as(:A);
+select conversation_for_borrowing('00000000-0000-4000-d000-000000000003') as conv_borrower \gset
+select :'conv_lender' = :'conv_borrower' as same_conv \gset
+\if :same_conv
+\else
+  \echo 'FAIL: different conversations'
+  select 1/0;
+\endif
+do $$ begin
+  assert (select other_user_name from conversation_details(
+    (select id from conversations where item_id = '00000000-0000-4000-c000-000000000008'))) like 'Seoyeon%',
+    'conversation_details wrong';
+end $$;
+select pg_temp.act_as(:C);
+select pg_temp.expect_error($q$select conversation_for_borrowing('00000000-0000-4000-d000-000000000003')$q$, 'not found');
+do $$ begin
+  assert (select count(*) from conversation_details(
+    (select id from conversations where item_id = '00000000-0000-4000-c000-000000000008' limit 1))) = 0,
+    'outsider sees conversation details';
+end $$;
+select pg_temp.act_as(null);
+
 \echo 'All BorrowSafe database tests passed.'

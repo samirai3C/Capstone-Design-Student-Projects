@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/borrowing/providers/borrowing_providers.dart';
+import '../features/chat/providers/chat_providers.dart';
 import '../features/verification/presentation/verification_banner.dart';
 import 'theme.dart';
 
@@ -11,14 +13,9 @@ import 'theme.dart';
 /// (scroll position etc.). "Lend" is an action: it opens the full-screen
 /// create-listing form on top of the tabs.
 class MainShell extends ConsumerWidget {
-  const MainShell({
-    super.key,
-    required this.navigationShell,
-    this.chatBadge = 0,
-  });
+  const MainShell({super.key, required this.navigationShell});
 
   final StatefulNavigationShell navigationShell;
-  final int chatBadge;
 
   // Navigation bar index -> shell branch index (index 2 is the Lend button).
   static const _branchForDestination = [0, 1, null, 2, 3];
@@ -50,6 +47,10 @@ class MainShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Live updates for chats and borrowings while logged in.
+    ref.watch(chatLiveUpdatesProvider);
+    ref.watch(borrowingLiveUpdatesProvider);
+    final chatBadge = ref.watch(unreadMessagesProvider);
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: DecoratedBox(

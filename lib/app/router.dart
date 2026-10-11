@@ -10,6 +10,9 @@ import '../features/chat/presentation/chats_screen.dart';
 import '../features/explore/presentation/explore_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/borrowing/presentation/borrow_request_screen.dart';
+import '../features/borrowing/presentation/borrowing_detail_screen.dart';
+import '../features/borrowing/presentation/my_borrowings_screens.dart';
+import '../features/chat/presentation/chat_room_screen.dart';
 import '../features/listings/presentation/item_detail_screen.dart';
 import '../features/listings/presentation/listing_form_screen.dart';
 import '../features/listings/presentation/my_items_screens.dart';
@@ -99,6 +102,30 @@ final routerProvider = Provider<GoRouter>((ref) {
                 BorrowRequestScreen(itemId: state.pathParameters['id']!),
           ),
         ],
+      ),
+      GoRoute(
+        path: '/borrowings/:id',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, state) =>
+            BorrowingDetailScreen(borrowingId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/chats/:id',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, state) =>
+            ChatRoomScreen(conversationId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/my/borrowing',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, state) => MyBorrowingScreen(
+          initialTab: int.tryParse(state.uri.queryParameters['tab'] ?? '') ?? 0,
+        ),
+      ),
+      GoRoute(
+        path: '/my/lending',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, _) => const MyLendingScreen(),
       ),
       GoRoute(
         path: '/my/listings',

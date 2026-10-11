@@ -1,0 +1,278 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+
+import '../../../../app/theme.dart';
+import '../../../../core/errors/friendly_error.dart';
+import '../../../../core/utils/formatters.dart';
+import '../../../../core/widgets/common.dart';
+import '../../../../shared/models/borrowing.dart';
+import '../../../listings/presentation/widgets/item_widgets.dart';
+import '../../../listings/providers/items_providers.dart';
+import '../../providers/borrowing_providers.dart';
+
+class StatusChip extends StatelessWidget {
+  const StatusChip({super.key, required this.borrowing});
+
+  final Borrowing borrowing;
+
+  @override
+  Widget build(BuildContext context) {
+    final overdue = borrowing.isOverdue(kstToday());
+    final (label, color) = overdue
+        ? ('Overdue', AppColors.danger)
+        : switch (borrowing.status) {
+            BorrowingStatus.pending => ('Pending', AppColors.warning),
+            BorrowingStatus.approved => ('Approved', AppColors.primary),
+            BorrowingStatus.borrowed => ('Borrowed', AppColors.navy),
+            BorrowingStatus.returned => ('Returned', AppColors.success),
+            BorrowingStatus.completed => ('Completed', AppColors.success),
+            BorrowingStatus.declined => ('Declined', AppColors.textSecondary),
+            BorrowingStatus.cancelled => ('Cancelled', AppColors.textSecondary),
+          };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w700,
+          fontSize: 12,
+        ),
+      ),
+    );
+  }
+}
+
+/// Card for My Borrowing / My Lending lists.
+class BorrowingCard extends StatelessWidget {
+  const BorrowingCard({
+    super.key,
+    required this.borrowing,
+    required this.userId,
+    this.footer,
+  });
+
+  final Borrowing borrowing;
+  final String userId;
+  final Widget? footer;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = borrowing;
+    final lender = b.isLender(userId);
+    final other = b.otherParty(userId);
+    final needsAction = b.needsActionFrom(userId);
+
+    return InkWell(
+      onTap: () => context.push('/borrowings/${b.id}'),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        child: Column(
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: SizedBox.square(
+                    dimension: 72,
+                    child: ItemImage(
+                      path: b.item.coverPath,
+                      categorySlug: b.item.categorySlug,
+                      iconSize: 26,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        runSpacing: 4,
+                        children: [
+                          StatusChip(borrowing: b),
+                          if (needsAction) ...[
+                            const SizedBox(width: 6),
+                            const Text(
+                              '● Action needed',
+                              style: TextStyle(
+                                color: AppColors.danger,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        b.item.title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w600,
+                          fontSize: 15,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        '${formatDateRange(b.startDate, b.endDate)} · ${b.days} ${b.days == 1 ? 'day' : 'days'}',
+                        style: const TextStyle(fontSize: 13),
+                      ),
+                      Text(
+                        '${lender ? 'Borrower' : 'Lender'}: ${other.fullName}',
+                        style: const TextStyle(
+                          color: AppColors.textSecondary,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Text(
+                  b.isFree ? 'FREE' : formatWon(b.feeTotal),
+                  style: TextStyle(
+                    fontWeight: FontWeight.w700,
+                    color: b.isFree ? AppColors.free : AppColors.navy,
+                  ),
+                ),
+              ],
+            ),
+            ?footer,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Wording for each action, depending on whether the user is the lender.
+({String label, String title, String body, bool destructive}) actionText(
+  BorrowingAction action,
+  Borrowing b,
+  bool lender,
+) {
+  final fee = formatWon(b.feeTotal);
+  final deposit = formatWon(b.depositAmount);
+  return switch (action) {
+    BorrowingAction.accept => (
+      label: 'Accept',
+      title: 'Accept this request?',
+      body:
+          '${formatDateRange(b.startDate, b.endDate)} will be reserved for ${b.borrower.fullName}. '
+          'Other overlapping requests will be declined automatically.',
+      destructive: false,
+    ),
+    BorrowingAction.decline => (
+      label: 'Decline',
+      title: 'Decline this request?',
+      body: '${b.borrower.fullName} will be notified.',
+      destructive: true,
+    ),
+    BorrowingAction.cancel => (
+      label: b.status == BorrowingStatus.pending
+          ? 'Cancel request'
+          : 'Cancel borrowing',
+      title: 'Cancel?',
+      body: 'The other student will be notified and the dates will be freed.',
+      destructive: true,
+    ),
+    BorrowingAction.confirmHandover => (
+      label: lender ? 'Confirm Item Given' : 'Confirm Item Received',
+      title: lender ? 'Did you give the item?' : 'Did you receive the item?',
+      body: 'When both of you confirm, the status becomes Borrowed.',
+      destructive: false,
+    ),
+    BorrowingAction.confirmPayment => (
+      label: lender ? 'I received the $fee fee' : 'I paid the $fee fee',
+      title: lender ? 'Payment received?' : 'Payment made?',
+      body:
+          'Payment happens directly between you (${_method(b.paymentMethodDb)}). '
+          'BorrowSafe only records the confirmation.',
+      destructive: false,
+    ),
+    BorrowingAction.confirmDeposit => (
+      label: lender
+          ? 'I received the $deposit deposit'
+          : 'I paid the $deposit deposit',
+      title: 'Confirm deposit',
+      body: 'The refundable deposit is given directly to the lender at pickup.',
+      destructive: false,
+    ),
+    BorrowingAction.confirmReturn => (
+      label: lender ? 'Confirm Item Returned' : 'Return Item',
+      title: lender ? 'Did you get the item back?' : 'Did you return the item?',
+      body: lender
+          ? 'Check the item is in the same condition before confirming.'
+          : 'The lender will be asked to confirm they received it.',
+      destructive: false,
+    ),
+    BorrowingAction.confirmDepositReturn => (
+      label: lender
+          ? 'I returned the $deposit deposit'
+          : 'I received my deposit back',
+      title: 'Confirm deposit return',
+      body: 'When both of you confirm, the borrowing is completed.',
+      destructive: false,
+    ),
+  };
+}
+
+String _method(String db) => switch (db) {
+  'bank_transfer' => 'bank transfer',
+  'cash' => 'cash',
+  'free' => 'free',
+  _ => 'pay at handover',
+};
+
+/// Asks for confirmation, runs the action, refreshes lists and shows the result.
+Future<void> runBorrowingAction(
+  BuildContext context,
+  WidgetRef ref,
+  Borrowing b,
+  BorrowingAction action,
+  bool lender,
+) async {
+  final t = actionText(action, b, lender);
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (ctx) => AlertDialog(
+      title: Text(t.title),
+      content: Text(t.body),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, false),
+          child: const Text('Not now'),
+        ),
+        TextButton(
+          onPressed: () => Navigator.pop(ctx, true),
+          style: t.destructive
+              ? TextButton.styleFrom(foregroundColor: AppColors.danger)
+              : null,
+          child: Text(t.label),
+        ),
+      ],
+    ),
+  );
+  if (ok != true || !context.mounted) return;
+  try {
+    await ref.read(borrowingsRepositoryProvider).perform(b.id, action);
+    ref.invalidate(myBorrowingsProvider);
+    ref.invalidate(myLendingsProvider);
+    ref.invalidate(borrowingDetailProvider(b.id));
+    ref.invalidate(itemDetailProvider(b.item.id));
+    if (context.mounted) showSnack(context, 'Done.');
+  } catch (e) {
+    // Example: "These dates were already reserved by another approved request."
+    if (context.mounted) showSnack(context, friendlyError(e));
+    ref.invalidate(borrowingDetailProvider(b.id));
+    ref.invalidate(myLendingsProvider);
+  }
+}

@@ -7,6 +7,7 @@ import '../../../core/errors/friendly_error.dart';
 import '../../../core/widgets/common.dart';
 import '../../../shared/models/profile.dart';
 import '../../auth/providers/auth_providers.dart';
+import '../../borrowing/providers/borrowing_providers.dart';
 import '../../verification/presentation/verification_banner.dart';
 
 class MyPageScreen extends ConsumerWidget {
@@ -65,6 +66,36 @@ class MyPageScreen extends ConsumerWidget {
                       child: VerificationBanner(),
                     ),
                     const SizedBox(height: 8),
+                    ListTile(
+                      leading: const Icon(Icons.shopping_bag_outlined),
+                      title: const Text('My Borrowing'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push('/my/borrowing'),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.handshake_outlined),
+                      title: const Text('My Lending'),
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          if (ref.watch(pendingRequestCountProvider) > 0)
+                            Badge(
+                              label: Text(
+                                '${ref.watch(pendingRequestCountProvider)} new',
+                              ),
+                            ),
+                          const Icon(Icons.chevron_right_rounded),
+                        ],
+                      ),
+                      onTap: () => context.push('/my/lending'),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.outbox_outlined),
+                      title: const Text('My Requests'),
+                      subtitle: const Text('Requests waiting for a lender'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push('/my/borrowing?tab=0'),
+                    ),
                     ListTile(
                       leading: const Icon(Icons.inventory_2_outlined),
                       title: const Text('My Listings'),
@@ -153,7 +184,9 @@ class _ProfileHeader extends StatelessWidget {
                   style: const TextStyle(color: AppColors.textSecondary),
                 ),
                 const SizedBox(height: 6),
-                Row(
+                Wrap(
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  runSpacing: 4,
                   children: [
                     if (profile.verificationStatus ==
                         VerificationStatus.verified) ...[
