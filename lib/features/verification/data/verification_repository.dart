@@ -101,7 +101,7 @@ class VerificationRepository {
         .from('student_verifications')
         .select('*, profiles!user_id(full_name), universities(name)')
         .eq('status', 'pending')
-        .order('created_at');
+        .order('created_at', ascending: true);
     return rows.map(VerificationRecord.fromJson).toList();
   }
 

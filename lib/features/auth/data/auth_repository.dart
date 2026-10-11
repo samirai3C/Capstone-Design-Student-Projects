@@ -46,7 +46,7 @@ class AuthRepository {
     final rows = await _client
         .from('universities')
         .select('id, name')
-        .order('name');
+        .order('name', ascending: true);
     return rows.map(University.fromJson).toList();
   }
 

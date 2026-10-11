@@ -99,6 +99,12 @@ Future<void> main() async {
   } on StorageException {
     check(true, 'cannot upload into another user\'s folder');
   }
+  final itemPath = '${a.auth.currentUser!.id}/smoke/photo.jpg';
+  await a.storage.from('item-images').uploadBinary(itemPath, png, fileOptions: const FileOptions(contentType: 'image/jpeg'));
+  final removed = await a.storage.from('item-images').remove([itemPath]);
+  check(removed.length == 1, 'owner can delete their listing photo from storage');
+  final removedByOther = await b.storage.from('item-images').remove(['${a.auth.currentUser!.id}/x.jpg']);
+  check(removedByOther.isEmpty, 'others cannot delete it');
   final signed = await admin.storage.from('verification-docs').createSignedUrl(path, 60);
   final res = await HttpClient().getUrl(Uri.parse(signed)).then((r) => r.close());
   check(res.statusCode == 200, 'admin opens it through a signed URL');

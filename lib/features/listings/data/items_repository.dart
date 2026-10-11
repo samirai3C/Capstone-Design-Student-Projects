@@ -79,7 +79,7 @@ class ItemsRepository {
     final rows = await _client
         .from('item_categories')
         .select('id, slug, name')
-        .order('sort_order');
+        .order('sort_order', ascending: true);
     return rows.map(Category.fromJson).toList();
   }
 
@@ -117,7 +117,9 @@ class ItemsRepository {
     final sorted = switch (f.sort) {
       ItemSort.recent => q.order('created_at', ascending: false),
       ItemSort.priceLow =>
-        q.order('price_per_day').order('created_at', ascending: false),
+        q
+            .order('price_per_day', ascending: true)
+            .order('created_at', ascending: false),
       ItemSort.priceHigh =>
         q
             .order('price_per_day', ascending: false)
