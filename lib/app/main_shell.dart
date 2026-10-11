@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/verification/presentation/verification_banner.dart';
 import 'theme.dart';
 
 /// The bottom navigation: [Home] [Explore] [+ Lend] [Chats] [My Page].
@@ -8,7 +10,7 @@ import 'theme.dart';
 /// Home, Explore, Chats and My Page are tabs that keep their own state
 /// (scroll position etc.). "Lend" is an action: it opens the full-screen
 /// create-listing form on top of the tabs.
-class MainShell extends StatelessWidget {
+class MainShell extends ConsumerWidget {
   const MainShell({
     super.key,
     required this.navigationShell,
@@ -26,10 +28,17 @@ class MainShell extends StatelessWidget {
     return _branchForDestination.indexOf(branch);
   }
 
-  void _onSelect(BuildContext context, int destination) {
+  Future<void> _onSelect(
+    BuildContext context,
+    WidgetRef ref,
+    int destination,
+  ) async {
     final branch = _branchForDestination[destination];
     if (branch == null) {
-      context.push('/lend');
+      // Only verified students may lend.
+      if (await ensureVerified(context, ref) && context.mounted) {
+        context.push('/lend');
+      }
       return;
     }
     navigationShell.goBranch(
@@ -40,7 +49,7 @@ class MainShell extends StatelessWidget {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: DecoratedBox(
@@ -49,7 +58,7 @@ class MainShell extends StatelessWidget {
         ),
         child: NavigationBar(
           selectedIndex: _selectedDestination,
-          onDestinationSelected: (i) => _onSelect(context, i),
+          onDestinationSelected: (i) => _onSelect(context, ref, i),
           destinations: [
             const NavigationDestination(
               icon: Icon(Icons.home_outlined),

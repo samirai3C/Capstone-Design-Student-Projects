@@ -2,20 +2,44 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/admin/presentation/admin_verifications_screen.dart';
+import '../features/auth/presentation/login_screen.dart';
+import '../features/auth/presentation/signup_screen.dart';
+import '../features/auth/providers/auth_providers.dart';
 import '../features/chat/presentation/chats_screen.dart';
 import '../features/explore/presentation/explore_screen.dart';
 import '../features/home/presentation/home_screen.dart';
 import '../features/listings/presentation/create_listing_screen.dart';
 import '../features/profile/presentation/my_page_screen.dart';
+import '../features/verification/presentation/verification_screen.dart';
 import 'main_shell.dart';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
+const _publicRoutes = {'/login', '/signup'};
+
 final routerProvider = Provider<GoRouter>((ref) {
+  final auth = ref.watch(authRepositoryProvider);
+
+  // Re-run the redirect whenever the user logs in or out.
+  final authChanged = ValueNotifier(0);
+  ref.listen(currentUserIdProvider, (_, _) => authChanged.value++);
+  ref.onDispose(authChanged.dispose);
+
   return GoRouter(
     navigatorKey: _rootNavigatorKey,
     initialLocation: '/home',
+    refreshListenable: authChanged,
+    redirect: (context, state) {
+      final loggedIn = auth.currentUserId != null;
+      final onPublicPage = _publicRoutes.contains(state.matchedLocation);
+      if (!loggedIn) return onPublicPage ? null : '/login';
+      if (onPublicPage) return '/home';
+      return null;
+    },
     routes: [
+      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(path: '/signup', builder: (_, _) => const SignUpScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, shell) => MainShell(navigationShell: shell),
         branches: [
@@ -52,6 +76,16 @@ final routerProvider = Provider<GoRouter>((ref) {
           fullscreenDialog: true,
           child: CreateListingScreen(),
         ),
+      ),
+      GoRoute(
+        path: '/verify',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, _) => const VerificationScreen(),
+      ),
+      GoRoute(
+        path: '/admin/verifications',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, _) => const AdminVerificationsScreen(),
       ),
     ],
   );

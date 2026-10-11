@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>BorrowSafe uses the camera to photograph items you lend and your student ID for verification.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>BorrowSafe lets you choose photos of items you lend and of your student ID.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

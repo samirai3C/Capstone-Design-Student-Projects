@@ -17,7 +17,7 @@ Future<void> main() async {
 
   await initializeDateFormatting('en');
   await Supabase.initialize(
-    url: Env.supabaseUrl,
+    url: Env.resolvedSupabaseUrl(),
     publishableKey: Env.supabasePublishableKey,
   );
 
