@@ -24,22 +24,32 @@ supabase/
   tests/               database tests (run on a local PostgreSQL)
 ```
 
-## 1. Create the Supabase project (once)
-1. Go to https://supabase.com → **New project** (Free plan). Region: **Northeast Asia (Seoul)**.
-2. **SQL Editor → New query** → paste the whole of `supabase/setup_all.sql` → **Run**.
-3. **SQL Editor → New query** → paste `supabase/seed.sql` → **Run** (demo data).
-4. **Authentication → Sign In / Providers → Email**: for the demo, turn **off** "Confirm email"
-   so new accounts can log in immediately.
-5. **Project Settings → API Keys**: copy the **Project URL** and the **Publishable key**.
-   ⚠️ Never copy the `service_role` / secret key into the app.
+## 1. Start the local backend (Docker Desktop + Supabase CLI)
+Development runs entirely on this Mac; nothing is deployed.
+```bash
+open -a Docker                 # Docker Desktop must be running
+supabase start                 # first run downloads images (a few minutes)
+supabase db reset              # re-apply migrations + seed.sql (clean demo data)
+```
+- Studio (database browser): http://127.0.0.1:54323
+- `supabase status` shows the URL and keys; `supabase stop` shuts it down.
 
 ## 2. Run the app
 ```bash
-cp env.example.json env.json      # then paste your URL + publishable key into env.json
-flutter pub get
+cp env.example.json env.json   # local values below
 flutter run --dart-define-from-file=env.json
 ```
-`env.json` is git-ignored. Without it the app shows a "Supabase is not configured" screen.
+```json
+{ "SUPABASE_URL": "http://127.0.0.1:54321",
+  "SUPABASE_PUBLISHABLE_KEY": "<PUBLISHABLE_KEY from `supabase status`>" }
+```
+On the Android emulator the app automatically uses `10.0.2.2` (the emulator's
+address for this Mac) instead of `127.0.0.1`. `env.json` is git-ignored.
+Never put the secret / service-role key in the app.
+
+## Later: hosted Supabase
+Paste `supabase/setup_all.sql`, then `supabase/seed.sql`, into a hosted project's
+SQL Editor and use its https URL + publishable key in `env.json`.
 
 ## Demo accounts (password `BorrowSafe123!`)
 | Account | Email | Status |
@@ -52,7 +62,10 @@ flutter run --dart-define-from-file=env.json
 ## Tests
 ```bash
 flutter analyze && flutter test                 # app
-supabase/tests/run_db_tests.sh                   # database (needs local PostgreSQL 17)
+psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
+  -f supabase/tests/test_security_and_flow.sql   # database rules (then: supabase db reset)
+dart run tool/smoke_test.dart                    # Auth/REST/Storage/Realtime end-to-end
+supabase/tests/run_db_tests.sh                   # same SQL tests on plain PostgreSQL 17
 ```
 The database tests check RLS permissions, overlap protection, the full
 request → handover → return → deposit → completed → review lifecycle,

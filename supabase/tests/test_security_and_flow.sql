@@ -60,9 +60,9 @@ select pg_temp.act_as(:C);
 select pg_temp.expect_error(format($q$
   insert into items (owner_id, university_id, category_id, title, condition, pickup_area, available_from, available_until)
   values (%L, '00000000-0000-4000-a000-000000000001', (select id from item_categories limit 1),
-          'My item', 'good', 'Library', current_date, current_date + 10)$q$, :C),
+          'My item', 'good', 'Library', kst_today(), kst_today() + 10)$q$, :C),
   'only verified students');
-select pg_temp.expect_error(format('select create_borrow_request(%L, current_date + 1, current_date + 2)', :TENT),
+select pg_temp.expect_error(format('select create_borrow_request(%L, kst_today() + 1, kst_today() + 2)', :TENT),
   'verify your student status');
 select pg_temp.expect_error(format('select get_or_create_conversation(%L)', :TENT), 'verify your student status');
 select pg_temp.act_as(null);
@@ -103,7 +103,7 @@ select pg_temp.act_as(:B);
 select pg_temp.expect_error($q$update borrowings set status = 'completed'$q$, 'permission denied');
 select pg_temp.expect_error(format($q$
   insert into borrowings (item_id, borrower_id, lender_id, start_date, end_date, price_per_day, deposit_amount)
-  values (%L, auth.uid(), %L, current_date, current_date, 0, 0)$q$, :TENT, :B), 'permission denied');
+  values (%L, auth.uid(), %L, kst_today(), kst_today(), 0, 0)$q$, :TENT, :B), 'permission denied');
 select pg_temp.expect_error($q$insert into notifications (user_id, type, title) values (auth.uid(), 'x', 'x')$q$,
   'permission denied');
 select pg_temp.act_as(null);
@@ -111,15 +111,15 @@ select pg_temp.act_as(null);
 -- ------------------------------------------------------------
 \echo 'TEST 6: request validation (own item, past dates, max days, reserved dates)'
 select pg_temp.act_as(:A);
-select pg_temp.expect_error(format('select create_borrow_request(%L, current_date + 1, current_date + 2)', :CAMERA),
+select pg_temp.expect_error(format('select create_borrow_request(%L, kst_today() + 1, kst_today() + 2)', :CAMERA),
   'own item');
 select pg_temp.act_as(:D);
-select pg_temp.expect_error(format('select create_borrow_request(%L, current_date - 1, current_date + 1)', :TENT),
+select pg_temp.expect_error(format('select create_borrow_request(%L, kst_today() - 1, kst_today() + 1)', :TENT),
   'cannot be in the past');
-select pg_temp.expect_error(format('select create_borrow_request(%L, current_date + 1, current_date + 10)', :TENT),
+select pg_temp.expect_error(format('select create_borrow_request(%L, kst_today() + 1, kst_today() + 10)', :TENT),
   'at most 5 days');
 -- Camera is approved for B on days +3..+6
-select pg_temp.expect_error(format('select create_borrow_request(%L, current_date + 5, current_date + 8)', :CAMERA),
+select pg_temp.expect_error(format('select create_borrow_request(%L, kst_today() + 5, kst_today() + 8)', :CAMERA),
   'already reserved');
 select pg_temp.act_as(null);
 
@@ -128,14 +128,14 @@ select pg_temp.act_as(null);
 select pg_temp.act_as(:B);
 -- B first cancels the seeded pending request (borrowers may cancel pending requests).
 select cancel_borrowing('00000000-0000-4000-d000-000000000002');
-select create_borrow_request(:PROJECTOR, current_date + 10, current_date + 13, 'For our rehearsal', 'cash') as req_b \gset
+select create_borrow_request(:PROJECTOR, kst_today() + 10, kst_today() + 13, 'For our rehearsal', 'cash') as req_b \gset
 select pg_temp.act_as(:D);
-select create_borrow_request(:PROJECTOR, current_date + 12, current_date + 14) as req_d \gset
+select create_borrow_request(:PROJECTOR, kst_today() + 12, kst_today() + 14) as req_d \gset
 select pg_temp.act_as(:A);
 do $$ begin
   assert (select count(*) from borrowings
           where item_id = '00000000-0000-4000-c000-000000000004' and status = 'pending'
-            and start_date >= current_date + 10) = 2, 'both overlapping requests should be pending';
+            and start_date >= kst_today() + 10) = 2, 'both overlapping requests should be pending';
 end $$;
 -- D cannot accept (not the lender)
 select pg_temp.act_as(:D);
@@ -155,7 +155,7 @@ select status = 'declined' as d_declined from borrowings where id = :'req_d' \gs
 -- and the lender tries to accept it. The database constraint must refuse.
 insert into borrowings (id, item_id, borrower_id, lender_id, start_date, end_date, price_per_day, deposit_amount)
 values ('00000000-0000-4000-d000-0000000000f1', :PROJECTOR, :D, :A,
-        current_date + 11, current_date + 11, 7000, 30000);
+        kst_today() + 11, kst_today() + 11, 7000, 30000);
 select pg_temp.act_as(:A);
 select pg_temp.expect_error($q$select respond_borrow_request('00000000-0000-4000-d000-0000000000f1', true)$q$,
   'already reserved');
@@ -166,7 +166,7 @@ select pg_temp.expect_error($q$update borrowings set status = 'approved'
 update borrowings set status = 'cancelled' where id = '00000000-0000-4000-d000-0000000000f1';
 -- Non-overlapping (adjacent) dates are fine.
 select pg_temp.act_as(:D);
-select create_borrow_request(:PROJECTOR, current_date + 14, current_date + 15) as req_d2 \gset
+select create_borrow_request(:PROJECTOR, kst_today() + 14, kst_today() + 15) as req_d2 \gset
 select pg_temp.act_as(:A);
 select respond_borrow_request(:'req_d2', true);
 select pg_temp.act_as(null);
@@ -174,7 +174,7 @@ select pg_temp.act_as(null);
 -- ------------------------------------------------------------
 \echo 'TEST 8: fee calculation (₩5,000 x 3 days + ₩20,000 deposit)'
 select pg_temp.act_as(:D);
-select create_borrow_request(:CAMERA, current_date + 10, current_date + 12) as req_cam \gset
+select create_borrow_request(:CAMERA, kst_today() + 10, kst_today() + 12) as req_cam \gset
 select pg_temp.act_as(null);
 do $$ declare b borrowings; begin
   select * into b from borrowings where item_id = '00000000-0000-4000-c000-000000000002'
@@ -276,7 +276,7 @@ end $$;
 -- ------------------------------------------------------------
 \echo 'TEST 11: free item without deposit completes right after return'
 select pg_temp.act_as(:B);
-select create_borrow_request('00000000-0000-4000-c000-000000000009', current_date, current_date + 1) as req_free \gset
+select create_borrow_request('00000000-0000-4000-c000-000000000009', kst_today(), kst_today() + 1) as req_free \gset
 select pg_temp.expect_error(format('select confirm_payment(%L)', :'req_free'), 'free borrowing');
 select pg_temp.act_as(:A);
 select respond_borrow_request(:'req_free', true);
@@ -319,7 +319,7 @@ end $$;
 select pg_temp.act_as(:ADMIN);
 select admin_set_restricted(:D, true);
 select pg_temp.act_as(:D);
-select pg_temp.expect_error(format('select create_borrow_request(%L, current_date + 1, current_date + 1)', :TENT),
+select pg_temp.expect_error(format('select create_borrow_request(%L, kst_today() + 1, kst_today() + 1)', :TENT),
   'verify your student status');
 select pg_temp.act_as(null);
 
