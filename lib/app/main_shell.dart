@@ -1,0 +1,99 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+import 'theme.dart';
+
+/// The bottom navigation: [Home] [Explore] [+ Lend] [Chats] [My Page].
+///
+/// Home, Explore, Chats and My Page are tabs that keep their own state
+/// (scroll position etc.). "Lend" is an action: it opens the full-screen
+/// create-listing form on top of the tabs.
+class MainShell extends StatelessWidget {
+  const MainShell({
+    super.key,
+    required this.navigationShell,
+    this.chatBadge = 0,
+  });
+
+  final StatefulNavigationShell navigationShell;
+  final int chatBadge;
+
+  // Navigation bar index -> shell branch index (index 2 is the Lend button).
+  static const _branchForDestination = [0, 1, null, 2, 3];
+
+  int get _selectedDestination {
+    final branch = navigationShell.currentIndex;
+    return _branchForDestination.indexOf(branch);
+  }
+
+  void _onSelect(BuildContext context, int destination) {
+    final branch = _branchForDestination[destination];
+    if (branch == null) {
+      context.push('/lend');
+      return;
+    }
+    navigationShell.goBranch(
+      branch,
+      // Tapping the current tab again scrolls/returns to its first page.
+      initialLocation: branch == navigationShell.currentIndex,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      body: navigationShell,
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppColors.border)),
+        ),
+        child: NavigationBar(
+          selectedIndex: _selectedDestination,
+          onDestinationSelected: (i) => _onSelect(context, i),
+          destinations: [
+            const NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_rounded),
+              label: 'Home',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.search),
+              selectedIcon: Icon(Icons.search_rounded),
+              label: 'Explore',
+            ),
+            NavigationDestination(
+              icon: Container(
+                width: 44,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(Icons.add_rounded, color: Colors.white),
+              ),
+              label: 'Lend',
+            ),
+            NavigationDestination(
+              icon: Badge(
+                isLabelVisible: chatBadge > 0,
+                label: Text('$chatBadge'),
+                child: const Icon(Icons.chat_bubble_outline_rounded),
+              ),
+              selectedIcon: Badge(
+                isLabelVisible: chatBadge > 0,
+                label: Text('$chatBadge'),
+                child: const Icon(Icons.chat_bubble_rounded),
+              ),
+              label: 'Chats',
+            ),
+            const NavigationDestination(
+              icon: Icon(Icons.person_outline_rounded),
+              selectedIcon: Icon(Icons.person_rounded),
+              label: 'My Page',
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

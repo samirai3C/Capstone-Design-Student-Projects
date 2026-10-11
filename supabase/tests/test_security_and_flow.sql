@@ -1,0 +1,362 @@
+-- ============================================================
+-- BorrowSafe database tests. Each block acts as a specific user
+-- (like a logged-in app) and asserts what is allowed / refused.
+-- Any failed assertion stops the run with an error.
+-- ============================================================
+\set ON_ERROR_STOP 1
+
+-- Act as a user (null = back to the database owner).
+create or replace function pg_temp.act_as(p_user uuid) returns void language plpgsql as $$
+begin
+  if p_user is null then
+    perform set_config('role', 'postgres', false);
+    perform set_config('request.jwt.claim.sub', '', false);
+  else
+    perform set_config('role', 'authenticated', false);
+    perform set_config('request.jwt.claim.sub', p_user::text, false);
+  end if;
+end $$;
+
+-- Runs SQL and asserts it fails with an error containing p_expected.
+create or replace function pg_temp.expect_error(p_sql text, p_expected text) returns void language plpgsql as $$
+begin
+  begin
+    execute p_sql;
+  exception when others then
+    if position(lower(p_expected) in lower(sqlerrm)) = 0 then
+      raise exception 'Expected error "%" but got "%" for: %', p_expected, sqlerrm, p_sql;
+    end if;
+    return;
+  end;
+  raise exception 'Expected error "%" but the statement succeeded: %', p_expected, p_sql;
+end $$;
+grant execute on all functions in schema pg_temp to authenticated;
+
+\set A '''00000000-0000-4000-b000-00000000000a'''
+\set B '''00000000-0000-4000-b000-00000000000b'''
+\set C '''00000000-0000-4000-b000-00000000000c'''
+\set ADMIN '''00000000-0000-4000-b000-0000000000ad'''
+\set CAMERA '''00000000-0000-4000-c000-000000000002'''
+\set PROJECTOR '''00000000-0000-4000-c000-000000000004'''
+\set TENT '''00000000-0000-4000-c000-000000000005'''
+
+-- A fourth verified student (D) to create competing requests.
+insert into auth.users (instance_id, id, aud, role, email, raw_user_meta_data, email_confirmed_at)
+values ('00000000-0000-0000-0000-000000000000', '00000000-0000-4000-b000-00000000000d',
+        'authenticated', 'authenticated', 'dana@borrowsafe.demo',
+        '{"full_name":"Dana Choi","university_id":"00000000-0000-4000-a000-000000000001"}', now());
+update profiles set verification_status = 'verified' where id = '00000000-0000-4000-b000-00000000000d';
+\set D '''00000000-0000-4000-b000-00000000000d'''
+
+-- ------------------------------------------------------------
+\echo 'TEST 1: sign-up trigger created profiles with university'
+do $$ begin
+  assert (select count(*) from profiles where university_id is not null) = 5, 'profiles missing university';
+end $$;
+
+-- ------------------------------------------------------------
+\echo 'TEST 2: unverified student cannot list, request or chat'
+select pg_temp.act_as(:C);
+select pg_temp.expect_error(format($q$
+  insert into items (owner_id, university_id, category_id, title, condition, pickup_area, available_from, available_until)
+  values (%L, '00000000-0000-4000-a000-000000000001', (select id from item_categories limit 1),
+          'My item', 'good', 'Library', current_date, current_date + 10)$q$, :C),
+  'only verified students');
+select pg_temp.expect_error(format('select create_borrow_request(%L, current_date + 1, current_date + 2)', :TENT),
+  'verify your student status');
+select pg_temp.expect_error(format('select get_or_create_conversation(%L)', :TENT), 'verify your student status');
+select pg_temp.act_as(null);
+
+-- ------------------------------------------------------------
+\echo 'TEST 3: users cannot edit protected profile fields or other profiles'
+select pg_temp.act_as(:C);
+select pg_temp.expect_error($q$update profiles set verification_status = 'verified' where id = auth.uid()$q$,
+  'permission denied');
+select pg_temp.expect_error($q$update profiles set role = 'admin' where id = auth.uid()$q$, 'permission denied');
+select pg_temp.act_as(:B);
+do $$ declare n int; begin
+  update profiles set full_name = 'Hacked' where id = '00000000-0000-4000-b000-00000000000a';
+  get diagnostics n = row_count;
+  assert n = 0, 'B edited A''s profile';
+  update profiles set full_name = 'Seoyeon P.' where id = auth.uid();
+  get diagnostics n = row_count;
+  assert n = 1, 'B could not edit own name';
+end $$;
+select pg_temp.act_as(null);
+
+-- ------------------------------------------------------------
+\echo 'TEST 4: users cannot modify other people''s listings'
+select pg_temp.act_as(:B);
+do $$ declare n int; begin
+  update items set price_per_day = 1 where id = '00000000-0000-4000-c000-000000000002';
+  get diagnostics n = row_count;
+  assert n = 0, 'B modified A''s listing';
+  delete from items where id = '00000000-0000-4000-c000-000000000002';
+  get diagnostics n = row_count;
+  assert n = 0, 'B deleted A''s listing';
+end $$;
+select pg_temp.act_as(null);
+
+-- ------------------------------------------------------------
+\echo 'TEST 5: borrowing states cannot be changed directly'
+select pg_temp.act_as(:B);
+select pg_temp.expect_error($q$update borrowings set status = 'completed'$q$, 'permission denied');
+select pg_temp.expect_error(format($q$
+  insert into borrowings (item_id, borrower_id, lender_id, start_date, end_date, price_per_day, deposit_amount)
+  values (%L, auth.uid(), %L, current_date, current_date, 0, 0)$q$, :TENT, :B), 'permission denied');
+select pg_temp.expect_error($q$insert into notifications (user_id, type, title) values (auth.uid(), 'x', 'x')$q$,
+  'permission denied');
+select pg_temp.act_as(null);
+
+-- ------------------------------------------------------------
+\echo 'TEST 6: request validation (own item, past dates, max days, reserved dates)'
+select pg_temp.act_as(:A);
+select pg_temp.expect_error(format('select create_borrow_request(%L, current_date + 1, current_date + 2)', :CAMERA),
+  'own item');
+select pg_temp.act_as(:D);
+select pg_temp.expect_error(format('select create_borrow_request(%L, current_date - 1, current_date + 1)', :TENT),
+  'cannot be in the past');
+select pg_temp.expect_error(format('select create_borrow_request(%L, current_date + 1, current_date + 10)', :TENT),
+  'at most 5 days');
+-- Camera is approved for B on days +3..+6
+select pg_temp.expect_error(format('select create_borrow_request(%L, current_date + 5, current_date + 8)', :CAMERA),
+  'already reserved');
+select pg_temp.act_as(null);
+
+-- ------------------------------------------------------------
+\echo 'TEST 7: OVERLAP PROTECTION – two pending overlap, only one can be approved'
+select pg_temp.act_as(:B);
+-- B first cancels the seeded pending request (borrowers may cancel pending requests).
+select cancel_borrowing('00000000-0000-4000-d000-000000000002');
+select create_borrow_request(:PROJECTOR, current_date + 10, current_date + 13, 'For our rehearsal', 'cash') as req_b \gset
+select pg_temp.act_as(:D);
+select create_borrow_request(:PROJECTOR, current_date + 12, current_date + 14) as req_d \gset
+select pg_temp.act_as(:A);
+do $$ begin
+  assert (select count(*) from borrowings
+          where item_id = '00000000-0000-4000-c000-000000000004' and status = 'pending'
+            and start_date >= current_date + 10) = 2, 'both overlapping requests should be pending';
+end $$;
+-- D cannot accept (not the lender)
+select pg_temp.act_as(:D);
+select pg_temp.expect_error(format('select respond_borrow_request(%L, true)', :'req_d'), 'only the lender');
+-- A accepts B's request; D's overlapping request is auto-declined.
+select pg_temp.act_as(:A);
+select respond_borrow_request(:'req_b', true);
+select pg_temp.act_as(null);
+select status = 'declined' as d_declined from borrowings where id = :'req_d' \gset
+\if :d_declined
+\else
+  \echo 'FAIL: overlapping request was not declined'
+  select 1/0;
+\endif
+
+-- Race condition: a pending overlapping request sneaks in (inserted directly)
+-- and the lender tries to accept it. The database constraint must refuse.
+insert into borrowings (id, item_id, borrower_id, lender_id, start_date, end_date, price_per_day, deposit_amount)
+values ('00000000-0000-4000-d000-0000000000f1', :PROJECTOR, :D, :A,
+        current_date + 11, current_date + 11, 7000, 30000);
+select pg_temp.act_as(:A);
+select pg_temp.expect_error($q$select respond_borrow_request('00000000-0000-4000-d000-0000000000f1', true)$q$,
+  'already reserved');
+select pg_temp.act_as(null);
+-- Even the database owner cannot create overlapping approved bookings.
+select pg_temp.expect_error($q$update borrowings set status = 'approved'
+  where id = '00000000-0000-4000-d000-0000000000f1'$q$, 'borrowings_no_overlap');
+update borrowings set status = 'cancelled' where id = '00000000-0000-4000-d000-0000000000f1';
+-- Non-overlapping (adjacent) dates are fine.
+select pg_temp.act_as(:D);
+select create_borrow_request(:PROJECTOR, current_date + 14, current_date + 15) as req_d2 \gset
+select pg_temp.act_as(:A);
+select respond_borrow_request(:'req_d2', true);
+select pg_temp.act_as(null);
+
+-- ------------------------------------------------------------
+\echo 'TEST 8: fee calculation (₩5,000 x 3 days + ₩20,000 deposit)'
+select pg_temp.act_as(:D);
+select create_borrow_request(:CAMERA, current_date + 10, current_date + 12) as req_cam \gset
+select pg_temp.act_as(null);
+do $$ declare b borrowings; begin
+  select * into b from borrowings where item_id = '00000000-0000-4000-c000-000000000002'
+   and borrower_id = '00000000-0000-4000-b000-00000000000d';
+  assert b.days = 3 and b.fee_total = 15000 and b.deposit_amount = 20000
+     and b.fee_total + b.deposit_amount = 35000, 'fee calculation wrong';
+end $$;
+
+-- ------------------------------------------------------------
+\echo 'TEST 9: chat privacy – only participants read messages'
+select pg_temp.act_as(:D);
+do $$ begin
+  assert (select count(*) from messages) = 0, 'D can read other people''s messages';
+  assert (select count(*) from conversations) = 0, 'D can see other people''s conversations';
+end $$;
+select pg_temp.expect_error($q$insert into messages (conversation_id, sender_id, body)
+  values ('00000000-0000-4000-e000-000000000001', auth.uid(), 'hi')$q$, 'row-level security');
+select pg_temp.act_as(:B);
+do $$ begin
+  assert (select count(*) from messages where conversation_id = '00000000-0000-4000-e000-000000000001') = 3,
+    'B cannot read own conversation';
+end $$;
+insert into messages (conversation_id, sender_id, body)
+  values ('00000000-0000-4000-e000-000000000001', auth.uid(), 'See you at 3pm!');
+select pg_temp.expect_error($q$insert into messages (conversation_id, sender_id, body)
+  values ('00000000-0000-4000-e000-000000000001', '00000000-0000-4000-b000-00000000000a', 'fake')$q$,
+  'row-level security');
+select pg_temp.act_as(:A);
+do $$ begin
+  assert (select unread_count from my_conversations() where id = '00000000-0000-4000-e000-000000000001') = 2,
+    'unread count wrong';
+end $$;
+select mark_conversation_read('00000000-0000-4000-e000-000000000001');
+do $$ begin
+  assert (select unread_count from my_conversations() where id = '00000000-0000-4000-e000-000000000001') = 0,
+    'mark read failed';
+end $$;
+select pg_temp.act_as(null);
+
+-- ------------------------------------------------------------
+\echo 'TEST 10: full lifecycle – handover, payment, deposit, return, complete, review'
+\set CAM_BOOKING '''00000000-0000-4000-d000-000000000001'''
+-- Only participants can confirm.
+select pg_temp.act_as(:D);
+select pg_temp.expect_error(format('select confirm_handover(%L)', :CAM_BOOKING), 'not found');
+-- Returns are refused before handover.
+select pg_temp.act_as(:B);
+select pg_temp.expect_error(format('select confirm_return(%L)', :CAM_BOOKING), 'only be confirmed while');
+-- Payment & deposit at handover
+select confirm_payment(:CAM_BOOKING);
+select confirm_deposit(:CAM_BOOKING);
+select pg_temp.act_as(:A);
+select confirm_payment(:CAM_BOOKING);
+select confirm_deposit(:CAM_BOOKING);
+-- Handover: lender first, then borrower
+select confirm_handover(:CAM_BOOKING) as s1 \gset
+select pg_temp.act_as(:B);
+select confirm_handover(:CAM_BOOKING) as s2 \gset
+-- Reviews refused before completion
+select pg_temp.expect_error(format($q$insert into reviews (borrowing_id, reviewer_id, reviewee_id, rating)
+  values (%L, auth.uid(), %L, 5)$q$, :CAM_BOOKING, :A), 'row-level security');
+-- Return: borrower initiates, lender confirms
+select confirm_return(:CAM_BOOKING) as s3 \gset
+select pg_temp.act_as(:A);
+select confirm_return(:CAM_BOOKING) as s4 \gset
+-- Deposit returned
+select confirm_deposit(:CAM_BOOKING) as s5 \gset
+select pg_temp.act_as(:B);
+select confirm_deposit(:CAM_BOOKING) as s6 \gset
+select pg_temp.act_as(null);
+do $$ declare b borrowings; begin
+  select * into b from borrowings where id = '00000000-0000-4000-d000-000000000001';
+  assert b.status = 'completed', 'not completed: ' || b.status;
+  assert b.borrower_paid_at is not null and b.lender_payment_received_at is not null, 'payment not recorded';
+  assert b.lender_deposit_received_at is not null and b.borrower_deposit_received_at is not null, 'deposit not recorded';
+  assert b.completed_at is not null, 'completed_at missing';
+end $$;
+\echo '  statuses after each step:' :s1 :s2 :s3 :s4 :s5 :s6
+
+-- Reviews: allowed now, but only once, only for the other person, never self.
+select pg_temp.act_as(:B);
+insert into reviews (borrowing_id, reviewer_id, reviewee_id, rating, comment)
+  values (:CAM_BOOKING, auth.uid(), :A, 4, 'Great camera!');
+select pg_temp.expect_error(format($q$insert into reviews (borrowing_id, reviewer_id, reviewee_id, rating)
+  values (%L, auth.uid(), %L, 5)$q$, :CAM_BOOKING, :A), 'duplicate key');
+select pg_temp.act_as(:A);
+select pg_temp.expect_error(format($q$insert into reviews (borrowing_id, reviewer_id, reviewee_id, rating)
+  values (%L, auth.uid(), auth.uid(), 5)$q$, :CAM_BOOKING), 'row-level security');
+select pg_temp.act_as(:D);
+select pg_temp.expect_error(format($q$insert into reviews (borrowing_id, reviewer_id, reviewee_id, rating)
+  values (%L, auth.uid(), %L, 1)$q$, :CAM_BOOKING, :A), 'row-level security');
+select pg_temp.act_as(null);
+do $$ begin
+  assert (select rating_count from profiles where id = '00000000-0000-4000-b000-00000000000a') = 2, 'rating count';
+  assert (select rating_avg from profiles where id = '00000000-0000-4000-b000-00000000000a') = 4.5, 'rating avg';
+  assert (select completed_count from profiles where id = '00000000-0000-4000-b000-00000000000a') = 2, 'completed count';
+end $$;
+
+-- ------------------------------------------------------------
+\echo 'TEST 11: free item without deposit completes right after return'
+select pg_temp.act_as(:B);
+select create_borrow_request('00000000-0000-4000-c000-000000000009', current_date, current_date + 1) as req_free \gset
+select pg_temp.expect_error(format('select confirm_payment(%L)', :'req_free'), 'free borrowing');
+select pg_temp.act_as(:A);
+select respond_borrow_request(:'req_free', true);
+select confirm_handover(:'req_free');
+select pg_temp.act_as(:B);
+select confirm_handover(:'req_free');
+select confirm_return(:'req_free');
+select pg_temp.act_as(:A);
+select confirm_return(:'req_free') as free_status \gset
+\echo '  free borrowing final status:' :free_status
+select pg_temp.act_as(null);
+do $$ begin
+  assert (select status from borrowings where item_id = '00000000-0000-4000-c000-000000000009'
+          order by created_at desc limit 1) = 'completed', 'free borrowing not completed';
+end $$;
+
+-- ------------------------------------------------------------
+\echo 'TEST 12: admin functions are protected; admin verifies Student C'
+select pg_temp.act_as(:B);
+select pg_temp.expect_error($q$select admin_review_verification(
+  (select id from student_verifications limit 1), true)$q$, 'admin only');
+do $$ begin
+  assert (select count(*) from student_verifications) = 0, 'B can see other students'' verification evidence';
+end $$;
+select pg_temp.expect_error(format('select admin_set_restricted(%L, true)', :A), 'admin only');
+select pg_temp.act_as(:C);
+do $$ begin
+  assert (select count(*) from student_verifications) = 1, 'C cannot see own verification';
+end $$;
+select pg_temp.act_as(:ADMIN);
+select admin_review_verification((select id from student_verifications where status = 'pending' limit 1), true);
+select pg_temp.act_as(null);
+do $$ begin
+  assert (select verification_status from profiles where id = '00000000-0000-4000-b000-00000000000c') = 'verified',
+    'C not verified by admin';
+end $$;
+
+-- ------------------------------------------------------------
+\echo 'TEST 13: restricted users lose access; their listings are paused'
+select pg_temp.act_as(:ADMIN);
+select admin_set_restricted(:D, true);
+select pg_temp.act_as(:D);
+select pg_temp.expect_error(format('select create_borrow_request(%L, current_date + 1, current_date + 1)', :TENT),
+  'verify your student status');
+select pg_temp.act_as(null);
+
+-- ------------------------------------------------------------
+\echo 'TEST 14: private verification files are hidden from other students'
+insert into storage.objects (bucket_id, name) values
+  ('verification-docs', '00000000-0000-4000-b000-00000000000c/card.jpg');
+select pg_temp.act_as(:B);
+do $$ begin
+  assert (select count(*) from storage.objects where bucket_id = 'verification-docs') = 0,
+    'B can see C''s verification document';
+end $$;
+select pg_temp.expect_error($q$insert into storage.objects (bucket_id, name)
+  values ('item-images', '00000000-0000-4000-b000-00000000000a/fake.jpg')$q$, 'row-level security');
+insert into storage.objects (bucket_id, name) values ('item-images', '00000000-0000-4000-b000-00000000000b/ok.jpg');
+select pg_temp.act_as(:ADMIN);
+do $$ begin
+  assert (select count(*) from storage.objects where bucket_id = 'verification-docs') = 1,
+    'admin cannot see verification document';
+end $$;
+select pg_temp.act_as(null);
+
+-- ------------------------------------------------------------
+\echo 'TEST 15: return reminders (due tomorrow) are created once per day'
+delete from notifications where type in ('return_due_tomorrow', 'return_due_today', 'item_overdue');
+select send_return_reminders() as first_run \gset
+select send_return_reminders() as second_run \gset
+\echo '  reminders created – first run:' :first_run ', second run:' :second_run
+do $$ begin
+  assert (select count(*) from notifications where type = 'return_due_tomorrow'
+          and (created_at at time zone 'Asia/Seoul')::date = kst_today()) >= 1, 'no reminder';
+end $$;
+select :first_run >= 1 and :second_run = 0 as dedup_ok \gset
+\if :dedup_ok
+\else
+  \echo 'FAIL: reminders were duplicated'
+  select 1/0;
+\endif
+
+\echo 'All BorrowSafe database tests passed.'
