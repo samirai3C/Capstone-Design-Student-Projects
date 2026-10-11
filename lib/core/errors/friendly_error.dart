@@ -3,9 +3,12 @@ import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'app_exception.dart';
+
 /// Turns any error into a short message that can be shown to the user.
 /// Database functions raise readable messages, so those are shown as-is.
 String friendlyError(Object error) {
+  if (error is AppException) return error.message;
   if (error is SocketException || error is TimeoutException) {
     return 'No connection. Check your internet and try again.';
   }

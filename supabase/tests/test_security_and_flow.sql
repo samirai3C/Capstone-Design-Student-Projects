@@ -359,4 +359,20 @@ select :first_run >= 1 and :second_run = 0 as dedup_ok \gset
   select 1/0;
 \endif
 
+
+-- ------------------------------------------------------------
+\echo 'TEST 16: booked_ranges shows reserved dates without revealing borrowers'
+select pg_temp.act_as(:D);
+do $$ begin
+  assert (select count(*) from booked_ranges(array['00000000-0000-4000-c000-000000000004'::uuid])) >= 1,
+    'reserved projector dates not visible';
+end $$;
+select pg_temp.act_as(null);
+-- Only date columns are returned.
+do $$ begin
+  assert (select proargnames from pg_proc where proname = 'booked_ranges')
+         = array['p_item_ids', 'item_id', 'start_date', 'end_date'], 'unexpected columns';
+end $$;
+\echo 'booked_ranges OK'
+
 \echo 'All BorrowSafe database tests passed.'

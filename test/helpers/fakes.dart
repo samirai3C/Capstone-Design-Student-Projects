@@ -2,8 +2,15 @@ import 'dart:async';
 
 import 'package:borrowsafe/features/auth/data/auth_repository.dart';
 import 'package:borrowsafe/features/auth/providers/auth_providers.dart';
+import 'package:borrowsafe/features/borrowing/data/borrowings_repository.dart';
+import 'package:borrowsafe/features/borrowing/providers/borrowing_providers.dart';
+import 'package:borrowsafe/features/listings/data/explore_filters.dart';
+import 'package:borrowsafe/features/listings/data/items_repository.dart';
+import 'package:borrowsafe/features/listings/providers/items_providers.dart';
 import 'package:borrowsafe/features/verification/data/verification_repository.dart';
 import 'package:borrowsafe/features/verification/providers/verification_providers.dart';
+import 'package:borrowsafe/core/utils/formatters.dart';
+import 'package:borrowsafe/shared/models/item.dart';
 import 'package:borrowsafe/shared/models/profile.dart';
 import 'package:borrowsafe/shared/models/university.dart';
 import 'package:flutter_riverpod/misc.dart';
@@ -96,13 +103,167 @@ class FakeVerificationRepository implements VerificationRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+const electronics = Category(
+  id: 'cat-el',
+  slug: 'electronics',
+  name: 'Electronics',
+);
+const photography = Category(
+  id: 'cat-ph',
+  slug: 'photography',
+  name: 'Photography',
+);
+const books = Category(id: 'cat-bk', slug: 'books', name: 'Books');
+
+Item testItem({
+  String id = 'item-1',
+  String title = 'Canon EOS Camera',
+  String ownerId = 'owner-1',
+  Category category = photography,
+  int price = 5000,
+  int deposit = 20000,
+  int maxDays = 7,
+  List<BookedRange> booked = const [],
+  ItemStatus status = ItemStatus.active,
+}) {
+  final today = kstToday();
+  return Item(
+    id: id,
+    ownerId: ownerId,
+    category: category,
+    title: title,
+    description: 'Includes battery and case.',
+    condition: ItemCondition.good,
+    pricePerDay: price,
+    depositAmount: deposit,
+    pickupArea: 'Central Library',
+    availableFrom: today.subtract(const Duration(days: 10)),
+    availableUntil: today.add(const Duration(days: 60)),
+    maxDays: maxDays,
+    status: status,
+    createdAt: DateTime.now().subtract(const Duration(hours: 3)),
+    imagePaths: const [],
+    owner: const OwnerSummary(
+      id: 'owner-1',
+      fullName: 'Seoyeon Park',
+      isVerified: true,
+      universityName: 'Kyungsung University',
+      ratingAvg: 4.5,
+      ratingCount: 2,
+      completedCount: 3,
+    ),
+    booked: booked,
+  );
+}
+
+/// In-memory items backend.
+class FakeItemsRepository implements ItemsRepository {
+  FakeItemsRepository(this.items);
+
+  final List<Item> items;
+  final favorites = <String>{};
+  ExploreFilters? lastSearch;
+
+  @override
+  String publicUrl(String path) => 'https://example.invalid/$path';
+
+  @override
+  Future<List<Category>> fetchCategories() async => [
+    electronics,
+    photography,
+    books,
+  ];
+
+  @override
+  Future<List<Item>> fetchFeed({String? categoryId}) async => items
+      .where(
+        (i) =>
+            i.status == ItemStatus.active &&
+            (categoryId == null || i.category.id == categoryId),
+      )
+      .toList();
+
+  @override
+  Future<List<Item>> search(ExploreFilters f) async {
+    lastSearch = f;
+    return items.where((i) {
+      final q = f.query.toLowerCase();
+      return (q.isEmpty || i.title.toLowerCase().contains(q)) &&
+          (!f.freeOnly || i.isFree) &&
+          (f.categoryId == null || i.category.id == f.categoryId);
+    }).toList();
+  }
+
+  @override
+  Future<Item?> fetchItem(String id) async =>
+      items.where((i) => i.id == id).firstOrNull;
+
+  @override
+  Future<List<Item>> fetchMyListings(String ownerId) async =>
+      items.where((i) => i.ownerId == ownerId).toList();
+
+  @override
+  Future<Set<String>> fetchFavoriteIds(String userId) async => {...favorites};
+
+  @override
+  Future<void> setFavorite(String userId, String itemId, bool favorite) async =>
+      favorite ? favorites.add(itemId) : favorites.remove(itemId);
+
+  @override
+  Future<List<Item>> fetchFavoriteItems(String userId) async =>
+      items.where((i) => favorites.contains(i.id)).toList();
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class FakeBorrowingsRepository implements BorrowingsRepository {
+  final requests =
+      <
+        ({
+          String itemId,
+          DateTime start,
+          DateTime end,
+          PaymentMethod method,
+          String? message,
+        })
+      >[];
+
+  @override
+  Future<String> createRequest({
+    required String itemId,
+    required DateTime start,
+    required DateTime end,
+    required PaymentMethod paymentMethod,
+    String? message,
+  }) async {
+    requests.add((
+      itemId: itemId,
+      start: start,
+      end: end,
+      method: paymentMethod,
+      message: message,
+    ));
+    return 'borrowing-1';
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
 List<Override> fakeOverrides(
   FakeAuthRepository auth, {
   FakeVerificationRepository? verification,
+  FakeItemsRepository? items,
+  FakeBorrowingsRepository? borrowings,
 }) => [
   authRepositoryProvider.overrideWithValue(auth),
   verificationRepositoryProvider.overrideWithValue(
     verification ?? FakeVerificationRepository(),
+  ),
+  itemsRepositoryProvider.overrideWithValue(items ?? FakeItemsRepository([])),
+  borrowingsRepositoryProvider.overrideWithValue(
+    borrowings ?? FakeBorrowingsRepository(),
   ),
 ];
 

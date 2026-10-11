@@ -66,6 +66,19 @@ class MyPageScreen extends ConsumerWidget {
                     ),
                     const SizedBox(height: 8),
                     ListTile(
+                      leading: const Icon(Icons.inventory_2_outlined),
+                      title: const Text('My Listings'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push('/my/listings'),
+                    ),
+                    ListTile(
+                      leading: const Icon(Icons.favorite_border_rounded),
+                      title: const Text('Favorites'),
+                      trailing: const Icon(Icons.chevron_right_rounded),
+                      onTap: () => context.push('/my/favorites'),
+                    ),
+                    const Divider(),
+                    ListTile(
                       leading: const Icon(Icons.shield_outlined),
                       title: const Text('Student verification'),
                       subtitle: Text(_statusLabel(p)),

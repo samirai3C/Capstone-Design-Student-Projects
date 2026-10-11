@@ -9,7 +9,10 @@ import '../features/auth/providers/auth_providers.dart';
 import '../features/chat/presentation/chats_screen.dart';
 import '../features/explore/presentation/explore_screen.dart';
 import '../features/home/presentation/home_screen.dart';
-import '../features/listings/presentation/create_listing_screen.dart';
+import '../features/borrowing/presentation/borrow_request_screen.dart';
+import '../features/listings/presentation/item_detail_screen.dart';
+import '../features/listings/presentation/listing_form_screen.dart';
+import '../features/listings/presentation/my_items_screens.dart';
 import '../features/profile/presentation/my_page_screen.dart';
 import '../features/verification/presentation/verification_screen.dart';
 import 'main_shell.dart';
@@ -74,8 +77,38 @@ final routerProvider = Provider<GoRouter>((ref) {
         parentNavigatorKey: _rootNavigatorKey,
         pageBuilder: (_, _) => const MaterialPage(
           fullscreenDialog: true,
-          child: CreateListingScreen(),
+          child: ListingFormScreen(),
         ),
+      ),
+      GoRoute(
+        path: '/items/:id',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, state) =>
+            ItemDetailScreen(itemId: state.pathParameters['id']!),
+        routes: [
+          GoRoute(
+            path: 'edit',
+            parentNavigatorKey: _rootNavigatorKey,
+            builder: (_, state) =>
+                ListingFormScreen(itemId: state.pathParameters['id']),
+          ),
+          GoRoute(
+            path: 'request',
+            parentNavigatorKey: _rootNavigatorKey,
+            builder: (_, state) =>
+                BorrowRequestScreen(itemId: state.pathParameters['id']!),
+          ),
+        ],
+      ),
+      GoRoute(
+        path: '/my/listings',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, _) => const MyListingsScreen(),
+      ),
+      GoRoute(
+        path: '/my/favorites',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, _) => const FavoritesScreen(),
       ),
       GoRoute(
         path: '/verify',

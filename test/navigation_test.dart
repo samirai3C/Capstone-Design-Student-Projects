@@ -36,7 +36,7 @@ void main() {
 
       await tester.tap(find.text('Explore'));
       await tester.pumpAndSettle();
-      expect(find.text('Search and filter items'), findsOneWidget);
+      expect(find.text('Search items'), findsOneWidget);
 
       await tester.tap(find.text('Chats'));
       await tester.pumpAndSettle();
@@ -48,7 +48,7 @@ void main() {
 
       await tester.tap(find.text('Home'));
       await tester.pumpAndSettle();
-      expect(find.text('Recently available items'), findsOneWidget);
+      expect(find.text('Recently available'), findsOneWidget);
     },
   );
 
