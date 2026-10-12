@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Required for release builds to reach Supabase (debug builds add it automatically). -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="borrowsafe"
+        android:label="BorrowSafe"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity
