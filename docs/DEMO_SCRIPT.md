@@ -83,7 +83,7 @@ of the same university lend and borrow instead – safely and with a clear recor
 ## 8. Wrap-up (30 s)
 - Runs on **Android, iOS and the web** from one Flutter codebase.
 - Security in the database (Row Level Security + server functions), not only in the app.
-- Tested: 49 Flutter tests, 20 database test groups, API smoke test, end-to-end tests on
+- Tested: 49 Flutter tests, 21 database test groups, API smoke test, end-to-end tests on
   Android, iOS and Chrome (see `docs/TESTING.md`).
 
 ## If something goes wrong during the demo

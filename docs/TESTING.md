@@ -4,8 +4,9 @@
 | Suite | Command | Count | What it covers |
 |---|---|---|---|
 | Flutter unit + widget tests | `flutter test` | 49 tests | rules, validation, screens, demo-mode gating (offline fakes) |
-| Database security & logic | `tool/reset_demo.sh` then `psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -f supabase/tests/test_security_and_flow.sql` | 20 groups | RLS, overlap protection, full lifecycle, admin |
-| Same SQL on plain PostgreSQL | `supabase/tests/run_db_tests.sh` | 20 groups | migrations apply cleanly from scratch |
+| Database security & logic | `tool/reset_demo.sh` then `psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -f supabase/tests/test_security_and_flow.sql` | 21 groups | RLS, overlap protection, full lifecycle, admin, typed status returns |
+| Same SQL on plain PostgreSQL | `supabase/tests/run_db_tests.sh` | 21 groups | migrations apply cleanly from scratch |
+| Database linter | `supabase db lint --local --fail-on warning` | – | plpgsql type checks; must report no issues |
 | API smoke test | `tool/reset_demo.sh && dart run tool/smoke_test.dart` | 26 checks | Auth, REST+RLS, Storage, Realtime, functions |
 | End-to-end, Android | `tool/e2e.sh emulator-5554` | 1 flow | real app + local Supabase |
 | End-to-end, iOS | `tool/e2e.sh <iPhone-simulator-id>` | 1 flow | real app + local Supabase |
@@ -82,6 +83,18 @@ data via `tool/reset_demo.sh` (`tool/e2e.sh` does this automatically). Afterward
 7. Dead network: endless spinner (no request timeout + 10 automatic retries).
 8. Several narrow-screen overflows (search bar, lender card, timeline, profile header, login link).
 9. Notification bell was announced to screen readers only as a number.
+10. Database linter (`plpgsql_check`, reported on the hosted staging project): six `RETURN`
+    statements in `respond_borrow_request`, `cancel_borrowing`, `confirm_handover` and
+    `_maybe_complete` returned bare text literals from functions declared
+    `RETURNS public.borrowing_status`. Behaviour was correct (implicit conversion), but the
+    conversion is now explicit (`'approved'::public.borrowing_status`) in the new migration
+    `010_explicit_borrowing_status_casts.sql`; migration 003 is unchanged. The redefined
+    functions differ from the originals only in those six lines (verified with
+    `pg_get_functiondef` before/after; owner, grants, `SECURITY DEFINER` and `search_path`
+    unchanged). **TEST 21** drives every affected return path (declined, approved,
+    cancelled, handover approved/borrowed, returned-with-deposit-outstanding, completed via
+    deposit refund, completed directly after return) and checks the value and type; the
+    linter now reports no issues.
 
 ## Known limitations
 - **Flutter web:** pressing the browser Back button while a chat text field has focus can log a

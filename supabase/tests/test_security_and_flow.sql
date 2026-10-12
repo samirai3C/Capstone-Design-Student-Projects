@@ -454,4 +454,74 @@ do $$ begin
   assert (select count(*) from notifications where type = 'new_review') >= 1, 'no review notification';
 end $$;
 
+-- ------------------------------------------------------------
+\echo 'TEST 21: every status-returning path returns a typed borrowing_status (migration 010)'
+-- Runs SQL that returns a status and checks both the value and its type.
+create or replace function pg_temp.expect_status(p_sql text, p_expected text) returns void language plpgsql as $$
+declare
+  v_status public.borrowing_status;
+  v_type text;
+begin
+  execute format('select r, pg_typeof(r)::text from (select (%s) as r) t', p_sql) into v_status, v_type;
+  if v_type <> 'borrowing_status' then
+    raise exception 'Expected type borrowing_status but got % for: %', v_type, p_sql;
+  end if;
+  if v_status::text <> p_expected then
+    raise exception 'Expected status % but got % for: %', p_expected, v_status, p_sql;
+  end if;
+end $$;
+grant execute on all functions in schema pg_temp to authenticated;
+
+\set TENT2 '''00000000-0000-4000-c000-000000000005'''
+\set CALC '''00000000-0000-4000-c000-000000000001'''
+
+-- respond_borrow_request -> 'declined'
+select pg_temp.act_as(:C);
+select create_borrow_request(:TENT2, kst_today() + 40, kst_today() + 41) as r_decline \gset
+select pg_temp.act_as(:B);
+select pg_temp.expect_status(format('respond_borrow_request(%L, false)', :'r_decline'), 'declined');
+
+-- respond_borrow_request -> 'approved'
+select pg_temp.act_as(:C);
+select create_borrow_request(:TENT2, kst_today() + 40, kst_today() + 41) as r_tent \gset
+select pg_temp.act_as(:B);
+select pg_temp.expect_status(format('respond_borrow_request(%L, true)', :'r_tent'), 'approved');
+
+-- cancel_borrowing -> 'cancelled'
+select pg_temp.act_as(:A);
+select create_borrow_request(:TENT2, kst_today() + 50, kst_today() + 50) as r_cancel \gset
+select pg_temp.expect_status(format('cancel_borrowing(%L)', :'r_cancel'), 'cancelled');
+
+-- confirm_handover -> 'approved' (one side) then 'borrowed' (both sides)
+select pg_temp.act_as(:B);
+select pg_temp.expect_status(format('confirm_handover(%L)', :'r_tent'), 'approved');
+select pg_temp.act_as(:C);
+select pg_temp.expect_status(format('confirm_handover(%L)', :'r_tent'), 'borrowed');
+
+-- _maybe_complete keeps 'returned' while a deposit is outstanding
+select pg_temp.expect_status(format('confirm_return(%L)', :'r_tent'), 'borrowed');
+select pg_temp.act_as(:B);
+select pg_temp.expect_status(format('confirm_return(%L)', :'r_tent'), 'returned');
+select pg_temp.expect_status(format('confirm_deposit(%L)', :'r_tent'), 'returned');
+-- _maybe_complete -> 'completed' via the deposit refund
+select pg_temp.act_as(:C);
+select pg_temp.expect_status(format('confirm_deposit(%L)', :'r_tent'), 'completed');
+
+-- _maybe_complete -> 'completed' straight after the return (free item, no deposit)
+select create_borrow_request(:CALC, kst_today() + 40, kst_today() + 40) as r_calc \gset
+select pg_temp.act_as(:A);
+select pg_temp.expect_status(format('respond_borrow_request(%L, true)', :'r_calc'), 'approved');
+select pg_temp.expect_status(format('confirm_handover(%L)', :'r_calc'), 'approved');
+select pg_temp.act_as(:C);
+select pg_temp.expect_status(format('confirm_handover(%L)', :'r_calc'), 'borrowed');
+select pg_temp.expect_status(format('confirm_return(%L)', :'r_calc'), 'borrowed');
+select pg_temp.act_as(:A);
+select pg_temp.expect_status(format('confirm_return(%L)', :'r_calc'), 'completed');
+select pg_temp.act_as(null);
+
+do $$ begin
+  assert (select count(*) from borrowings where status = 'completed' and start_date = kst_today() + 40) = 2,
+    'expected two completed borrowings from TEST 21';
+end $$;
+
 \echo 'All BorrowSafe database tests passed.'
