@@ -128,6 +128,21 @@ files**, in number order (e.g. `supabase/migrations/010_explicit_borrowing_statu
 rather than `setup_all.sql`. Migrations are never edited after deployment; fixes are added as
 new numbered files.
 
+## Public web app (Firebase Hosting)
+The staging web release is live at **https://borrowsafe.web.app** (Firebase project
+`borrowsafe`), connected to the hosted Supabase staging project.
+
+```bash
+flutter build web --release --dart-define-from-file=env.staging.json
+npx firebase-tools deploy --only hosting --project borrowsafe   # needs `firebase login`
+```
+- `firebase.json` serves `build/web`. Flutter's hash routing (`/#/explore`) is kept, and any
+  other path falls back to `index.html`. HTML/JS/JSON are `no-cache`, so a new deploy is
+  picked up immediately.
+- The bundle contains only the Supabase URL and the **publishable** key; `env.staging.json`
+  itself stays out of Git.
+- If the address changes, update Supabase **Site URL** and **Redirect URLs** (see above).
+
 ## Demo accounts – demo mode only (password `BorrowSafe123!`)
 Available only after `tool/reset_demo.sh`.
 | Account | Email | Status |

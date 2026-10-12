@@ -3,7 +3,7 @@
 ## Test suites
 | Suite | Command | Count | What it covers |
 |---|---|---|---|
-| Flutter unit + widget tests | `flutter test` | 91 tests | rules, validation, screens, demo-mode gating, WCAG colour contrast, large-text / small-screen layout (offline fakes) |
+| Flutter unit + widget tests | `flutter test` | 96 tests | rules, validation, screens, demo-mode gating, WCAG colour contrast, large-text / small-screen layout (offline fakes) |
 | Database security & logic | `tool/reset_demo.sh` then `psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -f supabase/tests/test_security_and_flow.sql` | 21 groups | RLS, overlap protection, full lifecycle, admin, typed status returns |
 | Same SQL on plain PostgreSQL | `supabase/tests/run_db_tests.sh` | 21 groups | migrations apply cleanly from scratch |
 | Database linter | `supabase db lint --local --fail-on warning` | – | plpgsql type checks; must report no issues |

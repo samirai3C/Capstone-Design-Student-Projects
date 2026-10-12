@@ -55,3 +55,7 @@ env.*.json
 tool/web_e2e/node_modules/
 tool/web_e2e/screenshots/
 tool/web_e2e/package-lock.json
+
+# Firebase CLI cache and logs
+.firebase/
+firebase-debug.log
