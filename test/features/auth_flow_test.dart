@@ -366,4 +366,102 @@ void main() {
     expect(find.text('Link not valid'), findsOneWidget);
     expect(find.textContaining('different device'), findsOneWidget);
   });
+
+  group('device-independent password reset (token hash)', () {
+    Future<void> fill(WidgetTester tester, String pw) async {
+      await tester.enterText(find.byKey(const Key('new-password')), pw);
+      await tester.enterText(find.byKey(const Key('new-password-confirm')), pw);
+      await tester.tap(find.text('Save new password'));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('opening the link does not use the token; saving does', (
+      tester,
+    ) async {
+      final auth = await pumpApp(tester);
+      go(tester, '/reset-password?token_hash=th-1&type=recovery');
+      await tester.pumpAndSettle();
+      expect(find.text('Set a new password'), findsWidgets);
+      // A link preview or scanner that only opens the page uses nothing.
+      expect(auth.verifiedTokenHashes, isEmpty);
+
+      await fill(tester, 'newpassword1');
+      expect(auth.verifiedTokenHashes, ['th-1']);
+      expect(auth.updatedPasswords, ['newpassword1']);
+      expect(
+        find.text('Password updated. Log in with your new password.'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('expired or already-used link explains and offers a new link', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository()
+        ..verifyError = const AuthException(
+          'Email link is invalid or has expired',
+          code: 'otp_expired',
+          statusCode: '403',
+        );
+      await pumpApp(tester, auth: auth);
+      go(tester, '/reset-password?token_hash=old&type=recovery');
+      await tester.pumpAndSettle();
+      await fill(tester, 'newpassword1');
+
+      expect(find.text('Link not valid'), findsOneWidget);
+      expect(
+        find.textContaining('only the newest reset email'),
+        findsOneWidget,
+      );
+      expect(auth.updatedPasswords, isEmpty);
+
+      await tester.tap(find.byKey(const Key('request-new-link')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('forgot-email')),
+        'hana@ks.ac.kr',
+      );
+      await tester.tap(find.byKey(const Key('send-reset')));
+      await tester.pumpAndSettle();
+      expect(auth.resetEmails, ['hana@ks.ac.kr']);
+    });
+
+    testWidgets('incomplete link is rejected without calling Supabase', (
+      tester,
+    ) async {
+      final auth = await pumpApp(tester);
+      go(tester, '/reset-password?token_hash=&type=recovery');
+      await tester.pumpAndSettle();
+      expect(find.text('Link not valid'), findsOneWidget);
+      expect(find.textContaining('incomplete'), findsOneWidget);
+      expect(auth.verifiedTokenHashes, isEmpty);
+    });
+
+    testWidgets('opening a second link in the same tab starts fresh', (
+      tester,
+    ) async {
+      final auth = FakeAuthRepository()
+        ..verifyError = const AuthException('expired', code: 'otp_expired');
+      await pumpApp(tester, auth: auth);
+      go(tester, '/reset-password?token_hash=old&type=recovery');
+      await tester.pumpAndSettle();
+      await fill(tester, 'newpassword1');
+      expect(find.text('Link not valid'), findsOneWidget);
+
+      auth.verifyError = null;
+      go(tester, '/reset-password?token_hash=new&type=recovery');
+      await tester.pumpAndSettle();
+      await fill(tester, 'newpassword1');
+      expect(auth.verifiedTokenHashes, ['new']);
+      expect(auth.updatedPasswords, ['newpassword1']);
+    });
+
+    test('mobile deep link with a token hash maps to the reset screen', () {
+      final route = routeForAuthLink(
+        Uri.parse('borrowsafe://reset-password?token_hash=abc&type=recovery'),
+      );
+      expect(Uri.parse(route!).path, '/reset-password');
+      expect(Uri.parse(route).queryParameters['token_hash'], 'abc');
+    });
+  });
 }

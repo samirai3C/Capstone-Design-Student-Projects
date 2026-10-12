@@ -108,6 +108,12 @@ class AuthRepository {
   Future<void> exchangeResetCode(String code) =>
       _client.auth.exchangeCodeForSession(code);
 
+  /// Checks the one-time token from a password-reset email (token-hash
+  /// flow) and signs in temporarily so a new password can be set. Works on
+  /// any device or browser, unlike [exchangeResetCode].
+  Future<void> verifyRecoveryToken(String tokenHash) =>
+      _client.auth.verifyOTP(type: OtpType.recovery, tokenHash: tokenHash);
+
   Future<void> updatePassword(String newPassword) =>
       _client.auth.updateUser(UserAttributes(password: newPassword));
 

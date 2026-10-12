@@ -53,8 +53,10 @@ class FakeAuthRepository implements AuthRepository {
   final resendCalls = <String>[];
   final resetEmails = <String>[];
   final exchangedCodes = <String>[];
+  final verifiedTokenHashes = <String>[];
   final updatedPasswords = <String>[];
   Object? exchangeError;
+  Object? verifyError;
 
   @override
   String? get currentUserId => _userId;
@@ -106,6 +108,13 @@ class FakeAuthRepository implements AuthRepository {
   Future<void> exchangeResetCode(String code) async {
     if (exchangeError != null) throw exchangeError!;
     exchangedCodes.add(code);
+    _set(profile?.id ?? 'user-1');
+  }
+
+  @override
+  Future<void> verifyRecoveryToken(String tokenHash) async {
+    if (verifyError != null) throw verifyError!;
+    verifiedTokenHashes.add(tokenHash);
     _set(profile?.id ?? 'user-1');
   }
 

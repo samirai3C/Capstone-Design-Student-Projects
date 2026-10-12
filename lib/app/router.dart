@@ -64,13 +64,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/auth-callback',
-        builder: (_, state) =>
-            AuthCallbackScreen(params: authScreenParams(state.uri)),
+        // Keyed by URL so opening another link in the same tab starts fresh.
+        builder: (_, state) => AuthCallbackScreen(
+          key: ValueKey(state.uri.toString()),
+          params: authScreenParams(state.uri),
+        ),
       ),
       GoRoute(
         path: '/reset-password',
-        builder: (_, state) =>
-            ResetPasswordScreen(params: authScreenParams(state.uri)),
+        builder: (_, state) => ResetPasswordScreen(
+          key: ValueKey(state.uri.toString()),
+          params: authScreenParams(state.uri),
+        ),
       ),
       GoRoute(path: '/signup', builder: (_, _) => const SignUpScreen()),
       StatefulShellRoute(

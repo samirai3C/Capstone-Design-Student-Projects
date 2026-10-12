@@ -251,6 +251,12 @@ otp_expiry = 3600
 # admin_email = "admin@email.com"
 # sender_name = "Admin"
 
+# Password reset: token-hash link to the BorrowSafe web page (works on any
+# device). The hosted project uses the same template.
+[auth.email.template.recovery]
+subject = "Reset your BorrowSafe password"
+content_path = "./supabase/templates/recovery.html"
+
 # Uncomment to customize email template
 # [auth.email.template.invite]
 # subject = "You have been invited"

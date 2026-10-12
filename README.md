@@ -88,21 +88,35 @@ cp env.example.json env.json
 
 ## Email verification & password reset
 Sign-up sends a verification email; the link opens the app at `borrowsafe://auth-callback`
-("Email verified successfully. You can now log in."). *Forgot password?* sends a link that
-opens `borrowsafe://reset-password` to choose a new password (open it on the same device
-that requested it).
+("Email verified successfully. You can now log in.").
 
-**Supabase settings (hosted project → Authentication → URL Configuration → Redirect URLs):**
-```
-borrowsafe://auth-callback
-borrowsafe://reset-password
-```
-(Add your web app's address too if you use the web version, e.g. `http://localhost:3000/**`
-with `flutter run -d chrome --web-port 3000`.) Keep **Confirm email** enabled under
-Authentication → Sign In / Providers → Email.
+*Forgot password?* sends a **device-independent** reset email
+(`supabase/templates/recovery.html`). Its link opens the BorrowSafe web page
+`<Site URL>/#/reset-password?token_hash=…&type=recovery`, so it works on any phone or
+computer, whichever device requested it. The one-time token is checked (`verifyOTP`) only
+when the user taps **Save new password**, so link previews and email scanners that open the
+page cannot use it up. Each new request replaces the previous token: only the newest email
+works, each link works once, and links expire after 1 hour. Expired, used or incomplete links
+show a clear message with **Request a new link**. The app also accepts the same link as
+`borrowsafe://reset-password?token_hash=…&type=recovery`.
 
-Locally these are already set in `supabase/config.toml` (email confirmation is on). Local
-emails are not sent for real – read them in **Mailpit** at http://127.0.0.1:54324.
+**Supabase settings (hosted project):**
+- Authentication → URL Configuration → **Site URL**: the public web address
+  (`https://borrowsafe.web.app`); reset emails link there.
+- **Redirect URLs**:
+  ```
+  borrowsafe://auth-callback
+  borrowsafe://reset-password
+  https://borrowsafe.web.app/#/auth-callback
+  https://borrowsafe.web.app/#/reset-password
+  ```
+- Authentication → Emails → **Reset password** template: the contents of
+  `supabase/templates/recovery.html`, with the subject "Reset your BorrowSafe password".
+- Keep **Confirm email** enabled under Authentication → Sign In / Providers → Email.
+
+Locally these are set in `supabase/config.toml` (email confirmation on, the same reset
+template, Site URL `http://127.0.0.1:3000`). Local emails are not sent for real; read them
+in **Mailpit** at http://127.0.0.1:54324.
 
 ## Later: hosted Supabase
 Paste `supabase/setup_all.sql`, then `supabase/seed.sql` (bootstrap only), into a hosted

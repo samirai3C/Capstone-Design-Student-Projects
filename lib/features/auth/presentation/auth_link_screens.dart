@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../app/theme.dart';
 import '../../../core/errors/friendly_error.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/common.dart';
 import '../providers/auth_providers.dart';
+import 'auth_dialogs.dart';
 
 /// Plain-language message for an error carried in an auth link.
 String authLinkErrorMessage(Map<String, String> params) {
@@ -173,15 +175,45 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
     super.dispose();
   }
 
+  /// One-time token from the reset email (token-hash flow). It is checked
+  /// only when the user saves, so link previews and email scanners that
+  /// open the page cannot use it up. Never logged or shown.
+  String? _tokenHash;
+  bool _verified = false;
+
+  static const _expiredMessage =
+      'This reset link has expired or was already used. Each link works once, '
+      'and only the newest reset email is valid. Please request a new link.';
+
+  void _fail(String message) {
+    if (!mounted) return;
+    setState(() {
+      _stage = _ResetStage.failed;
+      _failure = message;
+      _saving = false;
+    });
+  }
+
   Future<void> _start() async {
     final p = widget.params;
     if (p.containsKey('error') || p.containsKey('error_code')) {
-      setState(() {
-        _stage = _ResetStage.failed;
-        _failure = authLinkErrorMessage(p);
-      });
+      _fail(authLinkErrorMessage(p));
       return;
     }
+    final tokenHash = p['token_hash'];
+    if (tokenHash != null) {
+      if (tokenHash.isEmpty || p['type'] != 'recovery') {
+        _fail(
+          'This reset link is incomplete. Please request a new link and '
+          'open the newest email.',
+        );
+        return;
+      }
+      _tokenHash = tokenHash;
+      setState(() => _stage = _ResetStage.form);
+      return;
+    }
+    // Older links: PKCE code, valid only in the browser that requested it.
     final code = p['code'];
     try {
       if (code != null) {
@@ -191,24 +223,45 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
       }
       if (mounted) setState(() => _stage = _ResetStage.form);
     } catch (_) {
-      if (mounted) {
-        setState(() {
-          _stage = _ResetStage.failed;
-          _failure =
-              'This reset link is invalid or has expired, or it was opened on a different device. '
-              'Please request a new link from the login screen on this device.';
-        });
-      }
+      _fail(
+        'This reset link is invalid or has expired, or it was opened on a '
+        'different device. Please request a new link.',
+      );
     }
   }
 
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
     setState(() {
       _saving = true;
       _error = null;
     });
     final repo = ref.read(authRepositoryProvider);
+    final tokenHash = _tokenHash;
+    if (tokenHash != null && !_verified) {
+      try {
+        await repo.verifyRecoveryToken(tokenHash);
+        _verified = true;
+      } on AuthException catch (e) {
+        final expired =
+            e.code == 'otp_expired' ||
+            e.statusCode == '403' ||
+            e.message.toLowerCase().contains('expired') ||
+            e.message.toLowerCase().contains('invalid');
+        _fail(expired ? _expiredMessage : friendlyError(e));
+        return;
+      } catch (e) {
+        // Network problems: keep the form so the user can try again.
+        if (mounted) {
+          setState(() {
+            _error = friendlyError(e);
+            _saving = false;
+          });
+        }
+        return;
+      }
+    }
     try {
       await repo.updatePassword(_password.text);
       await repo.signOut();
@@ -232,7 +285,13 @@ class _ResetPasswordScreenState extends ConsumerState<ResetPasswordScreen> {
           title: 'Link not valid',
           message: _failure!,
           actions: [
-            FilledButton(
+            FilledButton.icon(
+              key: const Key('request-new-link'),
+              onPressed: () => showForgotPasswordDialog(context),
+              icon: const Icon(Icons.forward_to_inbox_rounded),
+              label: const Text('Request a new link'),
+            ),
+            TextButton(
               onPressed: () => context.go('/login'),
               child: const Text('Go to Login'),
             ),
