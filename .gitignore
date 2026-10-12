@@ -49,6 +49,7 @@ app.*.map.json
 
 # BorrowSafe: local Supabase keys (never commit)
 env.json
+env.*.json
 
 # Web e2e test dependencies/output
 tool/web_e2e/node_modules/
