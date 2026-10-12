@@ -3,11 +3,11 @@
 ## Test suites
 | Suite | Command | Count | What it covers |
 |---|---|---|---|
-| Flutter unit + widget tests | `flutter test` | 49 tests | rules, validation, screens, demo-mode gating (offline fakes) |
+| Flutter unit + widget tests | `flutter test` | 69 tests | rules, validation, screens, demo-mode gating (offline fakes) |
 | Database security & logic | `tool/reset_demo.sh` then `psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -f supabase/tests/test_security_and_flow.sql` | 21 groups | RLS, overlap protection, full lifecycle, admin, typed status returns |
 | Same SQL on plain PostgreSQL | `supabase/tests/run_db_tests.sh` | 21 groups | migrations apply cleanly from scratch |
 | Database linter | `supabase db lint --local --fail-on warning` | – | plpgsql type checks; must report no issues |
-| API smoke test | `tool/reset_demo.sh && dart run tool/smoke_test.dart` | 26 checks | Auth, REST+RLS, Storage, Realtime, functions |
+| API smoke test | `tool/reset_demo.sh && dart run tool/smoke_test.dart` | 30 checks | Auth (incl. real verification email via Mailpit), REST+RLS, Storage, Realtime, functions |
 | End-to-end, Android | `tool/e2e.sh emulator-5554` | 1 flow | real app + local Supabase |
 | End-to-end, iOS | `tool/e2e.sh <iPhone-simulator-id>` | 1 flow | real app + local Supabase |
 | End-to-end, Web (Chrome) | `tool/reset_demo.sh`, then `node tool/web_e2e/e2e.mjs` | 1 flow | release web build + local Supabase |
@@ -103,3 +103,18 @@ data via `tool/reset_demo.sh` (`tool/e2e.sh` does this automatically). Afterward
 - Return reminders run daily via `pg_cron` (09:00 KST) as in-app notifications; push
   notifications are planned for a later version.
 - Local development uses `http://` (local Supabase); a hosted deployment must use `https://`.
+
+## Email verification, login and password reset (deep links)
+Tested against local Supabase with email confirmation on; emails read from Mailpit.
+
+| Check | Result |
+|---|---|
+| Sign-up in the Android app | large **"Check your email"** dialog with the address, **Go to Login**, and *Resend* (60 s cooldown) |
+| Verification email | addressed to the new user; link has `redirect_to=borrowsafe://auth-callback` |
+| Login before verifying | **"Email not verified – Please verify your email before logging in."** dialog with *Resend verification email* (cooldown after sending) |
+| Tapping the email link in Chrome on Android | Supabase confirms the email and redirects to `borrowsafe://auth-callback`; **BorrowSafe opens** with *"Email verified successfully. You can now log in."* (no localhost page) → Login shows the same notice → login succeeds |
+| Re-using an old link | Supabase redirects with `error_code=otp_expired`; app shows *"This link has expired or was already used…"* (no crash) |
+| Forgot password → email link → app | *Set a new password* → *"Password updated. Log in with your new password."* → login with the new password works |
+| iOS | URL scheme registered (iOS offers *Open in "BorrowSafe"*); same handling code as Android; e2e test passes on the iPhone simulator |
+| Error messages | widget/unit tests: wrong password → *"We couldn't log you in…"*, duplicate e-mail → *"An account already exists with this email."*, rate limit, expired link; unknown errors never show raw Supabase text |
+| Admin & policies | no database or policy changes; demo admin login and all 21 database test groups pass |

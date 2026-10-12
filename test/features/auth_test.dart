@@ -63,7 +63,12 @@ void main() {
     );
     await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
-    expect(find.text('Incorrect email or password.'), findsOneWidget);
+    expect(
+      find.text(
+        "We couldn't log you in. Please check your email and password.",
+      ),
+      findsOneWidget,
+    );
   });
 
   testWidgets('successful login opens Home; logout returns to login', (
@@ -115,10 +120,8 @@ void main() {
         find.byKey(const Key('signup-confirm')),
         'different123',
       );
-      await tester.ensureVisible(
-        find.widgetWithText(FilledButton, 'Create account'),
-      );
-      await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
+      await tester.ensureVisible(find.byKey(const Key('signup-submit')));
+      await tester.tap(find.byKey(const Key('signup-submit')));
       await tester.pumpAndSettle();
       expect(find.text('Passwords do not match'), findsOneWidget);
 
@@ -126,7 +129,7 @@ void main() {
         find.byKey(const Key('signup-confirm')),
         'password123',
       );
-      await tester.tap(find.widgetWithText(FilledButton, 'Create account'));
+      await tester.tap(find.byKey(const Key('signup-submit')));
       await tester.pumpAndSettle();
 
       // Kyungsung was pre-selected; the new account lands on Home, unverified.

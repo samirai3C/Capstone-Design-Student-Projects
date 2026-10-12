@@ -24,7 +24,7 @@ class StatusChip extends StatelessWidget {
         : switch (borrowing.status) {
             BorrowingStatus.pending => ('Pending', AppColors.warning),
             BorrowingStatus.approved => ('Approved', AppColors.primary),
-            BorrowingStatus.borrowed => ('Borrowed', AppColors.navy),
+            BorrowingStatus.borrowed => ('Borrowed', AppColors.forest),
             BorrowingStatus.returned => ('Returned', AppColors.success),
             BorrowingStatus.completed => ('Completed', AppColors.success),
             BorrowingStatus.declined => ('Declined', AppColors.textSecondary),
@@ -140,7 +140,7 @@ class BorrowingCard extends StatelessWidget {
                   b.isFree ? 'FREE' : formatWon(b.feeTotal),
                   style: TextStyle(
                     fontWeight: FontWeight.w700,
-                    color: b.isFree ? AppColors.free : AppColors.navy,
+                    color: b.isFree ? AppColors.free : AppColors.text,
                   ),
                 ),
               ],

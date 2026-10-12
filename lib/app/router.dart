@@ -10,6 +10,8 @@ import '../features/profile/presentation/public_profile_screen.dart';
 import '../features/profile/presentation/settings_screen.dart';
 import '../features/reports/presentation/help_screen.dart';
 import '../features/reports/presentation/report_problem_screen.dart';
+import '../core/deep_links/auth_links.dart';
+import '../features/auth/presentation/auth_link_screens.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/signup_screen.dart';
 import '../features/auth/providers/auth_providers.dart';
@@ -31,6 +33,9 @@ final _rootNavigatorKey = GlobalKey<NavigatorState>();
 
 const _publicRoutes = {'/login', '/signup'};
 
+/// Pages opened from email links; reachable whether or not someone is logged in.
+const _linkRoutes = {'/auth-callback', '/reset-password'};
+
 final routerProvider = Provider<GoRouter>((ref) {
   final auth = ref.watch(authRepositoryProvider);
 
@@ -44,6 +49,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/home',
     refreshListenable: authChanged,
     redirect: (context, state) {
+      if (_linkRoutes.contains(state.matchedLocation)) return null;
       final loggedIn = auth.currentUserId != null;
       final onPublicPage = _publicRoutes.contains(state.matchedLocation);
       if (!loggedIn) return onPublicPage ? null : '/login';
@@ -51,7 +57,21 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
+      GoRoute(
+        path: '/login',
+        builder: (_, state) =>
+            LoginScreen(notice: state.uri.queryParameters['notice']),
+      ),
+      GoRoute(
+        path: '/auth-callback',
+        builder: (_, state) =>
+            AuthCallbackScreen(params: authScreenParams(state.uri)),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        builder: (_, state) =>
+            ResetPasswordScreen(params: authScreenParams(state.uri)),
+      ),
       GoRoute(path: '/signup', builder: (_, _) => const SignUpScreen()),
       StatefulShellRoute(
         builder: (context, state, shell) => MainShell(navigationShell: shell),

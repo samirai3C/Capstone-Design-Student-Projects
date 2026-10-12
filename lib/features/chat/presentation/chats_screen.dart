@@ -83,7 +83,7 @@ class ChatsScreen extends ConsumerWidget {
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: unread
-                              ? AppColors.navy
+                              ? AppColors.text
                               : AppColors.textSecondary,
                           fontWeight: unread
                               ? FontWeight.w600

@@ -81,7 +81,7 @@ class PriceLabel extends StatelessWidget {
             style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: large ? 20 : 15,
-              color: AppColors.navy,
+              color: AppColors.text,
             ),
           ),
           TextSpan(

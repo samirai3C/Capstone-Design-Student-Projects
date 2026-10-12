@@ -26,6 +26,18 @@
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
             </intent-filter>
+            <!-- BorrowSafe email links: borrowsafe://auth-callback (email verified)
+                 and borrowsafe://reset-password (password reset). -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW"/>
+                <category android:name="android.intent.category.DEFAULT"/>
+                <category android:name="android.intent.category.BROWSABLE"/>
+                <data android:scheme="borrowsafe" android:host="auth-callback"/>
+                <data android:scheme="borrowsafe" android:host="reset-password"/>
+            </intent-filter>
+            <!-- Links are handled by app_links (lib/core/deep_links), not by
+                 Flutter's built-in router deep linking. -->
+            <meta-data android:name="flutter_deeplinking_enabled" android:value="false"/>
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->

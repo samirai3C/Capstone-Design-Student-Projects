@@ -27,6 +27,9 @@ Future<void> main() async {
     // Database reads: give up on a stalled attempt after 8 s and retry at
     // most twice, so a dead connection shows "No connection" within ~25 s
     // (the defaults could keep a spinner up for 1–2 minutes).
+    // Email links are handled by BorrowSafe itself (see core/deep_links),
+    // so Supabase should not try to log in from incoming links.
+    authOptions: const FlutterAuthClientOptions(detectSessionInUri: false),
     postgrestOptions: const PostgrestClientOptions(
       requestTimeout: Duration(seconds: 8),
       retryCount: 2,

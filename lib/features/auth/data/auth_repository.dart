@@ -1,11 +1,48 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../core/errors/app_exception.dart';
 import '../../../shared/models/profile.dart';
 import '../../../shared/models/university.dart';
 
-/// Result of a sign-up: either logged in immediately, or the user must
-/// confirm their email first (when email confirmation is enabled).
-enum SignUpResult { signedIn, confirmEmail }
+/// Result of a sign-up.
+enum SignUpResult {
+  /// Logged in immediately (email confirmation is disabled on the server).
+  signedIn,
+
+  /// A verification email was sent; the user must confirm before logging in.
+  confirmEmail,
+
+  /// The email already has an account (Supabase hides this on purpose by
+  /// returning a user without identities instead of an error).
+  alreadyRegistered,
+}
+
+/// Thrown when logging in with an email that has not been verified yet.
+class EmailNotConfirmedException extends AppException {
+  const EmailNotConfirmedException(this.email)
+    : super('Please verify your email before logging in.');
+
+  final String email;
+}
+
+/// Where Supabase sends people after they tap a link in an email.
+/// These exact URLs must be in Supabase → Authentication → URL Configuration
+/// → Redirect URLs.
+class AuthLinks {
+  const AuthLinks._();
+
+  static const scheme = 'borrowsafe';
+  static const emailVerifiedMobile = 'borrowsafe://auth-callback';
+  static const resetPasswordMobile = 'borrowsafe://reset-password';
+
+  /// On the web the link opens the BorrowSafe web app itself.
+  static String get emailVerified =>
+      kIsWeb ? '${Uri.base.origin}/#/auth-callback' : emailVerifiedMobile;
+
+  static String get resetPassword =>
+      kIsWeb ? '${Uri.base.origin}/#/reset-password' : resetPasswordMobile;
+}
 
 /// All authentication and profile calls to Supabase.
 class AuthRepository {
@@ -19,8 +56,20 @@ class AuthRepository {
   Stream<String?> get userIdChanges =>
       _client.auth.onAuthStateChange.map((s) => s.session?.user.id);
 
-  Future<void> signIn({required String email, required String password}) =>
-      _client.auth.signInWithPassword(email: email.trim(), password: password);
+  Future<void> signIn({required String email, required String password}) async {
+    try {
+      await _client.auth.signInWithPassword(
+        email: email.trim(),
+        password: password,
+      );
+    } on AuthException catch (e) {
+      if (e.code == 'email_not_confirmed' ||
+          e.message.toLowerCase().contains('email not confirmed')) {
+        throw EmailNotConfirmedException(email.trim());
+      }
+      rethrow;
+    }
+  }
 
   Future<SignUpResult> signUp({
     required String email,
@@ -33,12 +82,34 @@ class AuthRepository {
     final res = await _client.auth.signUp(
       email: email.trim(),
       password: password,
+      emailRedirectTo: AuthLinks.emailVerified,
       data: {'full_name': fullName.trim(), 'university_id': universityId},
     );
-    return res.session != null
-        ? SignUpResult.signedIn
-        : SignUpResult.confirmEmail;
+    if (res.session != null) return SignUpResult.signedIn;
+    final identities = res.user?.identities;
+    if (identities != null && identities.isEmpty) {
+      return SignUpResult.alreadyRegistered;
+    }
+    return SignUpResult.confirmEmail;
   }
+
+  Future<void> resendVerificationEmail(String email) => _client.auth.resend(
+    type: OtpType.signup,
+    email: email.trim(),
+    emailRedirectTo: AuthLinks.emailVerified,
+  );
+
+  Future<void> sendPasswordReset(String email) => _client.auth
+      .resetPasswordForEmail(email.trim(), redirectTo: AuthLinks.resetPassword);
+
+  /// Turns the one-time code from a password-reset link into a temporary
+  /// session that is allowed to set a new password. Works only on the
+  /// device/browser where the reset was requested (PKCE).
+  Future<void> exchangeResetCode(String code) =>
+      _client.auth.exchangeCodeForSession(code);
+
+  Future<void> updatePassword(String newPassword) =>
+      _client.auth.updateUser(UserAttributes(password: newPassword));
 
   Future<void> signOut() => _client.auth.signOut();
 

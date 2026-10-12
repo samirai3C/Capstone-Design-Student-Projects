@@ -291,7 +291,7 @@ class _Bubble extends StatelessWidget {
               child: Text(
                 message.body,
                 style: TextStyle(
-                  color: mine ? Colors.white : AppColors.navy,
+                  color: mine ? Colors.white : AppColors.text,
                   fontSize: 15,
                   height: 1.35,
                 ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../core/deep_links/auth_links.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -9,6 +10,7 @@ class BorrowSafeApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(authLinkListenerProvider); // opens email links (verify / reset)
     return MaterialApp.router(
       title: 'BorrowSafe',
       debugShowCheckedModeBanner: false,

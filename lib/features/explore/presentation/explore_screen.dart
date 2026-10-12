@@ -119,7 +119,7 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                     size: 18,
                     color: filters.activeCount > 0
                         ? Colors.white
-                        : AppColors.navy,
+                        : AppColors.text,
                   ),
                   label: Text(
                     filters.activeCount == 0

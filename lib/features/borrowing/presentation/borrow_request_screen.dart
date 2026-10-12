@@ -259,7 +259,7 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
                     border: Border.all(color: AppColors.primary),
                     shape: BoxShape.circle,
                   ),
-                  todayTextStyle: const TextStyle(color: AppColors.navy),
+                  todayTextStyle: const TextStyle(color: AppColors.text),
                   rangeStartDecoration: const BoxDecoration(
                     color: AppColors.primary,
                     shape: BoxShape.circle,
@@ -271,7 +271,7 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
                   rangeHighlightColor: AppColors.primary.withValues(
                     alpha: 0.18,
                   ),
-                  disabledTextStyle: const TextStyle(color: Color(0xFFC3C8D0)),
+                  disabledTextStyle: const TextStyle(color: Color(0xFFC9C2B6)),
                 ),
                 calendarBuilders: CalendarBuilders(
                   disabledBuilder: (context, day, _) =>
@@ -286,7 +286,7 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
                   children: [
                     _Legend(color: AppColors.primary, label: 'Selected'),
                     _Legend(color: AppColors.danger, label: 'Already reserved'),
-                    _Legend(color: Color(0xFFC3C8D0), label: 'Not available'),
+                    _Legend(color: Color(0xFFC9C2B6), label: 'Not available'),
                   ],
                 ),
               ),

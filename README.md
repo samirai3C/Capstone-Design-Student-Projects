@@ -35,6 +35,7 @@ supabase start                 # first run downloads images (a few minutes)
 ```
 - Studio (database browser): http://127.0.0.1:54323
 - `supabase status` shows the URL and keys; `supabase stop` shuts it down (data is kept).
+- Local emails (verification, password reset) appear in Mailpit: http://127.0.0.1:54324
 
 ## 2. Choose a mode
 
@@ -85,6 +86,24 @@ cp env.example.json env.json
   in the app, in `env.json`, or in any committed file.
 - Release web build: `flutter build web --dart-define-from-file=env.json` → `build/web`.
 
+## Email verification & password reset
+Sign-up sends a verification email; the link opens the app at `borrowsafe://auth-callback`
+("Email verified successfully. You can now log in."). *Forgot password?* sends a link that
+opens `borrowsafe://reset-password` to choose a new password (open it on the same device
+that requested it).
+
+**Supabase settings (hosted project → Authentication → URL Configuration → Redirect URLs):**
+```
+borrowsafe://auth-callback
+borrowsafe://reset-password
+```
+(Add your web app's address too if you use the web version, e.g. `http://localhost:3000/**`
+with `flutter run -d chrome --web-port 3000`.) Keep **Confirm email** enabled under
+Authentication → Sign In / Providers → Email.
+
+Locally these are already set in `supabase/config.toml` (email confirmation is on). Local
+emails are not sent for real – read them in **Mailpit** at http://127.0.0.1:54324.
+
 ## Later: hosted Supabase
 Paste `supabase/setup_all.sql`, then `supabase/seed.sql` (bootstrap only), into a hosted
 project's SQL Editor and use its https URL + publishable key in `env.json`.
@@ -106,7 +125,7 @@ Available only after `tool/reset_demo.sh`.
 
 ## Tests
 ```bash
-flutter analyze && flutter test                   # 49 unit + widget tests (offline, no backend)
+flutter analyze && flutter test                   # 69 unit + widget tests (offline, no backend)
 
 # The following use the optional demo data:
 tool/reset_demo.sh && dart run tool/smoke_test.dart          # Auth / REST+RLS / Storage / Realtime

@@ -516,7 +516,7 @@ class _StepTile extends StatelessWidget {
                   : '$label?',
               style: TextStyle(
                 fontSize: 12,
-                color: at != null ? AppColors.navy : AppColors.textSecondary,
+                color: at != null ? AppColors.text : AppColors.textSecondary,
               ),
             ),
           ),

@@ -45,7 +45,7 @@ class _BorrowingTabsScreen extends ConsumerWidget {
           bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
-            labelColor: AppColors.navy,
+            labelColor: AppColors.text,
             indicatorColor: AppColors.primary,
             tabs: [
               for (final t in tabs)

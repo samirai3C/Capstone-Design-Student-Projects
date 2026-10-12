@@ -31,9 +31,48 @@ class AppLogo extends StatelessWidget {
         Text(
           'BorrowSafe',
           style: Theme.of(context).textTheme.headlineSmall
-              ?.copyWith(fontWeight: FontWeight.w800, color: AppColors.navy),
+              ?.copyWith(fontWeight: FontWeight.w700, color: AppColors.forest),
         ),
       ],
+    );
+  }
+}
+
+/// Calm success message (e.g. "Email verified successfully").
+class NoticeBanner extends StatelessWidget {
+  const NoticeBanner({
+    super.key,
+    required this.text,
+    this.icon = Icons.check_circle_rounded,
+  });
+
+  final String text;
+  final IconData icon;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: AppColors.success.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(AppTheme.radius),
+        border: Border.all(color: AppColors.success.withValues(alpha: 0.35)),
+      ),
+      child: Row(
+        children: [
+          Icon(icon, color: AppColors.success),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                color: AppColors.forest,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }
@@ -141,7 +180,7 @@ class UserAvatar extends StatelessWidget {
       child: Text(
         initials,
         style: TextStyle(
-          color: AppColors.navy,
+          color: AppColors.text,
           fontWeight: FontWeight.w700,
           fontSize: radius * 0.7,
         ),

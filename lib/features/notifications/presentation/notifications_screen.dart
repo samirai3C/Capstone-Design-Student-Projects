@@ -126,7 +126,7 @@ class NotificationsScreen extends ConsumerWidget {
                           backgroundColor: AppColors.surfaceGrey,
                           child: Icon(
                             _icon(n.type),
-                            color: AppColors.navy,
+                            color: AppColors.text,
                             size: 22,
                           ),
                         ),

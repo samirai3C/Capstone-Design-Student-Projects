@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:borrowsafe/core/deep_links/auth_links.dart';
 import 'package:borrowsafe/features/auth/data/auth_repository.dart';
 import 'package:borrowsafe/features/auth/providers/auth_providers.dart';
 import 'package:borrowsafe/features/borrowing/data/borrowings_repository.dart';
@@ -48,6 +49,12 @@ class FakeAuthRepository implements AuthRepository {
   final _changes = StreamController<String?>.broadcast();
   final signInCalls = <String>[];
   Object? signInError;
+  SignUpResult signUpResult = SignUpResult.signedIn;
+  final resendCalls = <String>[];
+  final resetEmails = <String>[];
+  final exchangedCodes = <String>[];
+  final updatedPasswords = <String>[];
+  Object? exchangeError;
 
   @override
   String? get currentUserId => _userId;
@@ -74,6 +81,7 @@ class FakeAuthRepository implements AuthRepository {
     required String fullName,
     required String universityId,
   }) async {
+    if (signUpResult != SignUpResult.signedIn) return signUpResult;
     profile = Profile(
       id: 'new-user',
       fullName: fullName,
@@ -86,6 +94,24 @@ class FakeAuthRepository implements AuthRepository {
     _set('new-user');
     return SignUpResult.signedIn;
   }
+
+  @override
+  Future<void> resendVerificationEmail(String email) async =>
+      resendCalls.add(email);
+
+  @override
+  Future<void> sendPasswordReset(String email) async => resetEmails.add(email);
+
+  @override
+  Future<void> exchangeResetCode(String code) async {
+    if (exchangeError != null) throw exchangeError!;
+    exchangedCodes.add(code);
+    _set(profile?.id ?? 'user-1');
+  }
+
+  @override
+  Future<void> updatePassword(String newPassword) async =>
+      updatedPasswords.add(newPassword);
 
   @override
   Future<void> signOut() async => _set(null);
@@ -381,6 +407,7 @@ List<Override> fakeOverrides(
   FakeNotificationsRepository? notifications,
   FakeReviewsRepository? reviews,
 }) => [
+  authLinkListenerProvider.overrideWithValue(null),
   notificationsRepositoryProvider.overrideWithValue(
     notifications ?? FakeNotificationsRepository(),
   ),

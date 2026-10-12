@@ -44,7 +44,27 @@ void main() {
     tester,
   ) async {
     await app.main();
-    await pumpUntil(tester, find.text('Log in'));
+    // Start from the login screen even if a previous session was left on the device.
+    final loginButton = find.text('Log in');
+    final navBar = find.byType(NavigationBar);
+    final startDeadline = DateTime.now().add(const Duration(seconds: 30));
+    while (loginButton.evaluate().isEmpty &&
+        navBar.evaluate().isEmpty &&
+        DateTime.now().isBefore(startDeadline)) {
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+    if (loginButton.evaluate().isEmpty && navBar.evaluate().isNotEmpty) {
+      await tapAndWait(tester, find.text('My Page'), find.text('My Borrowing'));
+      await tester.dragUntilVisible(
+        find.text('Log out'),
+        find.byType(ListView).first,
+        const Offset(0, -300),
+      );
+      await tester.tap(find.text('Log out'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Log out'));
+    }
+    await pumpUntil(tester, loginButton);
 
     // Log in
     await tester.enterText(
