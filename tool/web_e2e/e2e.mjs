@@ -3,7 +3,7 @@
 //   flutter build web --dart-define-from-file=env.json
 //   (cd build/web && python3 -m http.server 8080) &
 //   cd tool/web_e2e && npm install && node e2e.mjs
-// Requires Google Chrome and local Supabase with fresh demo data.
+// Requires Google Chrome and local Supabase with demo data: run tool/reset_demo.sh first.
 import { chromium } from 'playwright-core';
 
 import fs from 'fs';
@@ -41,11 +41,24 @@ await enableSemantics();
 await expectText('Borrow what you need');
 await page.screenshot({ path: OUT + 'w1-login.png' });
 
-// Release builds hide the debug demo chips, so type the credentials.
-await page.locator('input').nth(0).fill('seoyeon@borrowsafe.demo');
-await page.locator('input').nth(1).fill('BorrowSafe123!');
-// The first load after a rebuild can still be initialising; retry the tap.
+// Type the credentials (demo chips are hidden unless ENABLE_DEMO_MODE=true).
+// Each attempt re-enters both fields: on a freshly loaded page Flutter may
+// still be attaching its text inputs, and early keystrokes can be lost.
+async function typeInto(index, value) {
+  const input = page.locator('input').nth(index);
+  for (let attempt = 0; attempt < 5; attempt++) {
+    await input.click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.press('Backspace');
+    await input.fill(value);
+    await page.waitForTimeout(150);
+    if ((await input.inputValue()) === value) return; // verified
+  }
+  throw new Error(`Could not enter text into field ${index}`);
+}
 for (let i = 0; i < 6; i++) {
+  await typeInto(0, 'seoyeon@borrowsafe.demo');
+  await typeInto(1, 'BorrowSafe123!');
   await page.getByRole('button', { name: 'Log in' }).click();
   try { await expectText('Recently available', 8000); break; } catch (e) { if (i === 5) throw e; log('retrying login'); }
 }

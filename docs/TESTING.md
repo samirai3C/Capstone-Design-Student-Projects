@@ -3,24 +3,46 @@
 ## Test suites
 | Suite | Command | Count | What it covers |
 |---|---|---|---|
-| Flutter unit + widget tests | `flutter test` | 46 tests | rules, validation, screens (offline fakes) |
-| Database security & logic | `psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -f supabase/tests/test_security_and_flow.sql` | 20 groups | RLS, overlap protection, full lifecycle, admin |
+| Flutter unit + widget tests | `flutter test` | 49 tests | rules, validation, screens, demo-mode gating (offline fakes) |
+| Database security & logic | `tool/reset_demo.sh` then `psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -f supabase/tests/test_security_and_flow.sql` | 20 groups | RLS, overlap protection, full lifecycle, admin |
 | Same SQL on plain PostgreSQL | `supabase/tests/run_db_tests.sh` | 20 groups | migrations apply cleanly from scratch |
-| API smoke test | `dart run tool/smoke_test.dart` | 26 checks | Auth, REST+RLS, Storage, Realtime, functions |
+| API smoke test | `tool/reset_demo.sh && dart run tool/smoke_test.dart` | 26 checks | Auth, REST+RLS, Storage, Realtime, functions |
 | End-to-end, Android | `tool/e2e.sh emulator-5554` | 1 flow | real app + local Supabase |
 | End-to-end, iOS | `tool/e2e.sh <iPhone-simulator-id>` | 1 flow | real app + local Supabase |
-| End-to-end, Web (Chrome) | `tool/web_e2e/e2e.mjs` | 1 flow | release web build + local Supabase |
+| End-to-end, Web (Chrome) | `tool/reset_demo.sh`, then `node tool/web_e2e/e2e.mjs` | 1 flow | release web build + local Supabase |
 
 The end-to-end flow: log in → browse → search → item details → borrow request with calendar
 dates (₩35,000 total) → live chat message → My Borrowing → log out.
 
-All suites passed on the final build. Database-level suites reset with `supabase db reset` first.
+All suites passed on the final build.
+
+## Two data modes
+| Mode | Command | Data |
+|---|---|---|
+| Clean real-user mode (default) | `supabase db reset` | migrations + bootstrap only: 1 university, 14 categories, **no users, listings, borrowings, chats, reviews or notifications** |
+| Presentation / demo mode | `tool/reset_demo.sh` + app flag `--dart-define=ENABLE_DEMO_MODE=true` | bootstrap + optional demo data (4 accounts, 9 listings, 4 borrowings, 2 reviews, 1 chat) |
+
+The suites that use demo accounts (database tests, smoke test, end-to-end tests) load the demo
+data via `tool/reset_demo.sh` (`tool/e2e.sh` does this automatically). Afterwards run
+`supabase db reset` to return to clean mode.
+
+### Environment-separation checks
+| Check | Result |
+|---|---|
+| Clean `supabase db reset` | 0 auth users, 0 profiles, 0 items, 0 borrowings, 0 reviews, 0 conversations, 0 messages, 0 notifications, 0 verifications; 1 university, 14 categories |
+| Real sign-up on the clean database (public API with the publishable key) | session returned; profile auto-created as *unverified* at Kyungsung University |
+| Loading `demo_data.sql` without the reset script's flag | refused: *"Refusing to load BorrowSafe demo data…"*; nothing inserted |
+| Loading demo data while a real account exists (even with the flag) | refused: *"…this database contains real user accounts."*; nothing inserted |
+| `tool/reset_demo.sh` (twice in a row) | demo dataset restored exactly; 0 non-demo accounts |
+| App without `ENABLE_DEMO_MODE` | widget test: no demo chips, e-mails or password anywhere on the login screen |
+| App with `ENABLE_DEMO_MODE=true` | widget test: chips shown and fill the login form |
+| Secrets | no secret / service-role key in Flutter code, committed scripts or `env.json` (publishable key only) |
 
 ## Spec §39 – required tests
 | Required test | Where it is verified |
 |---|---|
 | User registration | widget test *sign up…*; smoke test (sign-up → profile auto-created); device test |
-| Login / Logout | widget tests (*login validates*, *wrong password*, *successful login…logout*); e2e (all platforms) |
+| Login / Logout | widget tests (+ demo-mode gating) (*login validates*, *wrong password*, *successful login…logout*); e2e (all platforms) |
 | University verification | DB TEST 2, 12; smoke test (private upload → pending → admin approve → live notification); device test |
 | Create / Edit / Delete listing | widget test (*create listing errors*); device test (publish with photo, edit price, pause, delete incl. photo removal); smoke test (photo deletion permissions) |
 | Browse items / Search / Category filters | widget tests (*Home feed*, *Explore searches*); e2e; device test (search, price sort, Free only, condition filter) |

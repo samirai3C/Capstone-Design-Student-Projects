@@ -1,18 +1,31 @@
 # BorrowSafe – Capstone Demo Script (≈10 minutes)
 
-## Before the presentation
+## Before the presentation (demo mode)
 ```bash
 open -a Docker                      # wait until Docker Desktop is running
 cd ~/borrowsafe
 supabase start
-supabase db reset                   # fresh demo data (dates are relative to today)
-sleep 25                            # local auth needs a moment after a reset
-flutter run --dart-define-from-file=env.json -d emulator-5554   # Android
-# optional second device to show live updates:
-flutter run --dart-define-from-file=env.json -d "iPhone 17"     # iOS simulator
+tool/reset_demo.sh                  # LOCAL reset + optional demo data (dates relative to today)
+
+# Android
+flutter run --dart-define-from-file=env.json --dart-define=ENABLE_DEMO_MODE=true -d emulator-5554
+# optional second device to show live updates – iOS simulator
+flutter run --dart-define-from-file=env.json --dart-define=ENABLE_DEMO_MODE=true -d "iPhone 17"
+# or the web
+flutter run --dart-define-from-file=env.json --dart-define=ENABLE_DEMO_MODE=true -d chrome
 ```
-Debug builds show **demo-account chips** on the login screen (one tap fills the form).
+`ENABLE_DEMO_MODE=true` shows the **demo-account chips** on the login screen (one tap fills
+the form). Without it the app shows the normal login/sign-up screen only.
 Password for every demo account: `BorrowSafe123!`
+
+## After the presentation – back to clean real-user mode
+```bash
+supabase db reset                   # removes all demo accounts and listings
+flutter run --dart-define-from-file=env.json -d <device>    # no ENABLE_DEMO_MODE
+```
+Optional talking point: show that a clean reset has no users or listings, and that
+`supabase/demo/demo_data.sql` refuses to load without the reset script's flag or when real
+accounts exist.
 
 | Who | Account | Role in the demo |
 |---|---|---|
@@ -70,13 +83,15 @@ of the same university lend and borrow instead – safely and with a clear recor
 ## 8. Wrap-up (30 s)
 - Runs on **Android, iOS and the web** from one Flutter codebase.
 - Security in the database (Row Level Security + server functions), not only in the app.
-- Tested: 46 Flutter tests, 20 database test groups, API smoke test, end-to-end tests on
+- Tested: 49 Flutter tests, 20 database test groups, API smoke test, end-to-end tests on
   Android, iOS and Chrome (see `docs/TESTING.md`).
 
 ## If something goes wrong during the demo
 | Symptom | Fix |
 |---|---|
-| "No connection" right after `supabase db reset` | wait ~25 s, tap **Try again** |
+| "No connection" right after a reset | wait a few seconds, tap **Try again** |
+| No demo-account chips on the login screen | start the app with `--dart-define=ENABLE_DEMO_MODE=true` |
+| Demo accounts "incorrect password" / missing | run `tool/reset_demo.sh` (plain `supabase db reset` has no demo users) |
 | Login says incorrect password | demo password is `BorrowSafe123!` |
-| Old data / dates look wrong | `supabase db reset` |
+| Old data / dates look wrong | `tool/reset_demo.sh` |
 | Docker not running | `open -a Docker`, then `supabase start` |

@@ -14,6 +14,9 @@ for f in tests/supabase_stub.sql migrations/0*.sql seed.sql; do
   echo "== applying $f"
   psql -d bs_test -f "$f"
 done
+# The SQL tests use the optional demo dataset (throw-away local database).
+echo "== applying demo/demo_data.sql"
+PGOPTIONS="-c borrowsafe.allow_demo=on" psql -d bs_test --single-transaction -f demo/demo_data.sql
 
 for t in tests/test_*.sql; do
   echo "== running $t"

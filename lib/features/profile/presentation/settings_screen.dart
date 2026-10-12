@@ -47,7 +47,9 @@ class SettingsScreen extends ConsumerWidget {
             leading: const Icon(Icons.info_outline_rounded),
             title: const Text('About BorrowSafe'),
             subtitle: Text(
-              'Version 1.0.0 (capstone)${local ? ' · local development server' : ''}',
+              'Version 1.0.0 (capstone)'
+              "${local ? ' · local development server' : ''}"
+              "${Env.demoMode ? ' · demo mode' : ''}",
             ),
           ),
           const Padding(

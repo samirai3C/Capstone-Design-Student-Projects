@@ -1,16 +1,19 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
 import '../../../app/theme.dart';
+import '../../../core/config/env.dart';
 import '../../../core/errors/friendly_error.dart';
 import '../../../core/utils/validators.dart';
 import '../../../core/widgets/common.dart';
 import '../providers/auth_providers.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
-  const LoginScreen({super.key});
+  const LoginScreen({super.key, this.showDemoAccounts = Env.demoMode});
+
+  /// Demo-account shortcuts; only in demo mode (ENABLE_DEMO_MODE=true).
+  final bool showDemoAccounts;
 
   @override
   ConsumerState<LoginScreen> createState() => _LoginScreenState();
@@ -147,11 +150,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       ),
                     ],
                   ),
-                  // Shortcut for the capstone demo; never shown in release builds.
-                  if (kDebugMode) ...[
+                  // Presentation shortcut, shown only when the app was started
+                  // with --dart-define=ENABLE_DEMO_MODE=true.
+                  if (widget.showDemoAccounts) ...[
                     const SizedBox(height: 24),
                     const Text(
-                      'DEMO ACCOUNTS (debug builds only)',
+                      'DEMO MODE · demo accounts',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 11,

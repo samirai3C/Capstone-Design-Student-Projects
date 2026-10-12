@@ -14,6 +14,11 @@ class Env {
     'SUPABASE_PUBLISHABLE_KEY',
   );
 
+  /// Presentation/demo mode: shows one-tap demo-account chips on the login
+  /// screen. Off unless the app is started with
+  /// `--dart-define=ENABLE_DEMO_MODE=true`. Never enable it for real users.
+  static const demoMode = bool.fromEnvironment('ENABLE_DEMO_MODE');
+
   static const _localHosts = {'127.0.0.1', 'localhost', '10.0.2.2'};
 
   static bool get isConfigured =>

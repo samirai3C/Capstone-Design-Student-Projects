@@ -2,7 +2,8 @@
 // Exercises the same APIs the app uses: Auth, REST + RLS, RPC functions,
 // Storage and Realtime.
 //
-//   dart run tool/smoke_test.dart            (after `supabase db reset`)
+//   tool/reset_demo.sh && dart run tool/smoke_test.dart
+// (uses the optional demo accounts; never run against real data)
 import 'dart:async';
 import 'dart:io';
 import 'dart:typed_data';

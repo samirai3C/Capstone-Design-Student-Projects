@@ -2,6 +2,8 @@
 -- BorrowSafe database tests. Each block acts as a specific user
 -- (like a logged-in app) and asserts what is allowed / refused.
 -- Any failed assertion stops the run with an error.
+-- Needs the optional demo data: run tool/reset_demo.sh first
+-- (or supabase/tests/run_db_tests.sh on a throw-away PostgreSQL).
 -- ============================================================
 \set ON_ERROR_STOP 1
 
