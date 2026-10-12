@@ -2,7 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../features/admin/presentation/admin_screens.dart';
 import '../features/admin/presentation/admin_verifications_screen.dart';
+import '../features/notifications/presentation/notifications_screen.dart';
+import '../features/profile/presentation/edit_profile_screen.dart';
+import '../features/profile/presentation/public_profile_screen.dart';
+import '../features/profile/presentation/settings_screen.dart';
+import '../features/reports/presentation/help_screen.dart';
+import '../features/reports/presentation/report_problem_screen.dart';
 import '../features/auth/presentation/login_screen.dart';
 import '../features/auth/presentation/signup_screen.dart';
 import '../features/auth/providers/auth_providers.dart';
@@ -141,6 +148,62 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/verify',
         parentNavigatorKey: _rootNavigatorKey,
         builder: (_, _) => const VerificationScreen(),
+      ),
+      GoRoute(
+        path: '/notifications',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, state) => const NotificationsScreen(),
+      ),
+      GoRoute(
+        path: '/users/:id',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, state) =>
+            PublicProfileScreen(userId: state.pathParameters['id']!),
+      ),
+      GoRoute(
+        path: '/my/edit',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, state) => const EditProfileScreen(),
+      ),
+      GoRoute(
+        path: '/settings',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, state) => const SettingsScreen(),
+      ),
+      GoRoute(
+        path: '/help',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, state) => const HelpScreen(),
+      ),
+      GoRoute(
+        path: '/report',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, state) => ReportProblemScreen(
+          borrowingId: state.uri.queryParameters['borrowing'],
+          itemId: state.uri.queryParameters['item'],
+          reportedUserId: state.uri.queryParameters['user'],
+          about: state.uri.queryParameters['about'],
+        ),
+      ),
+      GoRoute(
+        path: '/admin',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, state) => const AdminHomeScreen(),
+      ),
+      GoRoute(
+        path: '/admin/reports',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, state) => const AdminReportsScreen(),
+      ),
+      GoRoute(
+        path: '/admin/universities',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, state) => const AdminUniversitiesScreen(),
+      ),
+      GoRoute(
+        path: '/admin/users',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, state) => const AdminUsersScreen(),
       ),
       GoRoute(
         path: '/admin/verifications',

@@ -7,6 +7,7 @@ import '../../../core/widgets/common.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../explore/presentation/explore_screen.dart';
 import '../../listings/presentation/widgets/item_widgets.dart';
+import '../../notifications/presentation/notifications_screen.dart';
 import '../../listings/providers/items_providers.dart';
 import '../../verification/presentation/verification_banner.dart';
 
@@ -21,6 +22,7 @@ class HomeScreen extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         toolbarHeight: 64,
+        actions: const [NotificationBell(), SizedBox(width: 8)],
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [

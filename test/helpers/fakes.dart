@@ -7,6 +7,10 @@ import 'package:borrowsafe/features/borrowing/providers/borrowing_providers.dart
 import 'package:borrowsafe/features/chat/data/chat_repository.dart';
 import 'package:borrowsafe/features/chat/providers/chat_providers.dart';
 import 'package:borrowsafe/features/listings/data/explore_filters.dart';
+import 'package:borrowsafe/features/notifications/data/notifications_repository.dart';
+import 'package:borrowsafe/features/notifications/providers/notifications_providers.dart';
+import 'package:borrowsafe/features/reviews/data/reviews_repository.dart';
+import 'package:borrowsafe/features/reviews/providers/reviews_providers.dart';
 import 'package:borrowsafe/features/listings/data/items_repository.dart';
 import 'package:borrowsafe/features/listings/providers/items_providers.dart';
 import 'package:borrowsafe/features/verification/data/verification_repository.dart';
@@ -290,13 +294,99 @@ class FakeChatRepository implements ChatRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+class FakeNotificationsRepository implements NotificationsRepository {
+  final items = <AppNotification>[];
+  final readIds = <String>[];
+
+  @override
+  Future<List<AppNotification>> fetch(String userId) async => [
+    for (final n in items)
+      readIds.contains(n.id)
+          ? AppNotification(
+              id: n.id,
+              type: n.type,
+              title: n.title,
+              body: n.body,
+              isRead: true,
+              createdAt: n.createdAt,
+              borrowingId: n.borrowingId,
+              itemId: n.itemId,
+              conversationId: n.conversationId,
+            )
+          : n,
+  ];
+
+  @override
+  Future<void> markRead(String id) async => readIds.add(id);
+
+  @override
+  Future<void> markAllRead(String userId) async =>
+      readIds.addAll(items.map((n) => n.id));
+
+  @override
+  void Function() watch(String userId, void Function(AppNotification) onNew) =>
+      () {};
+}
+
+class FakeReviewsRepository implements ReviewsRepository {
+  final reviews = <Review>[];
+  final created =
+      <
+        ({String borrowingId, String revieweeId, int rating, String? comment})
+      >[];
+
+  @override
+  Future<List<Review>> forUser(String userId) async =>
+      reviews.where((r) => r.revieweeId == userId).toList();
+
+  @override
+  Future<List<Review>> forBorrowing(String borrowingId) async =>
+      reviews.where((r) => r.borrowingId == borrowingId).toList();
+
+  @override
+  Future<void> create({
+    required String borrowingId,
+    required String reviewerId,
+    required String revieweeId,
+    required int rating,
+    String? comment,
+  }) async {
+    created.add((
+      borrowingId: borrowingId,
+      revieweeId: revieweeId,
+      rating: rating,
+      comment: comment,
+    ));
+    reviews.add(
+      Review(
+        id: 'r-${reviews.length}',
+        borrowingId: borrowingId,
+        reviewerId: reviewerId,
+        reviewerName: 'Me',
+        revieweeId: revieweeId,
+        rating: rating,
+        comment: comment,
+        createdAt: DateTime.now(),
+      ),
+    );
+  }
+}
+
 List<Override> fakeOverrides(
   FakeAuthRepository auth, {
   FakeVerificationRepository? verification,
   FakeItemsRepository? items,
   FakeBorrowingsRepository? borrowings,
   FakeChatRepository? chat,
+  FakeNotificationsRepository? notifications,
+  FakeReviewsRepository? reviews,
 }) => [
+  notificationsRepositoryProvider.overrideWithValue(
+    notifications ?? FakeNotificationsRepository(),
+  ),
+  reviewsRepositoryProvider.overrideWithValue(
+    reviews ?? FakeReviewsRepository(),
+  ),
   chatRepositoryProvider.overrideWithValue(chat ?? FakeChatRepository()),
   authRepositoryProvider.overrideWithValue(auth),
   verificationRepositoryProvider.overrideWithValue(

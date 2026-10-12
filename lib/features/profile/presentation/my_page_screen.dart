@@ -41,9 +41,36 @@ class MyPageScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profile = ref.watch(currentProfileProvider);
+    final newRequests = ref.watch(pendingRequestCountProvider);
+
+    Widget item(
+      IconData icon,
+      String title,
+      String route, {
+      String? subtitle,
+      Widget? badge,
+    }) => ListTile(
+      leading: Icon(icon),
+      title: Text(title),
+      subtitle: subtitle == null ? null : Text(subtitle),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [?badge, const Icon(Icons.chevron_right_rounded)],
+      ),
+      onTap: () => context.push(route),
+    );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('My Page')),
+      appBar: AppBar(
+        title: const Text('My Page'),
+        actions: [
+          IconButton(
+            tooltip: 'Settings',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => context.push('/settings'),
+          ),
+        ],
+      ),
       body: profile.when(
         loading: () => const LoadingView(),
         error: (e, _) => ErrorView(
@@ -53,11 +80,18 @@ class MyPageScreen extends ConsumerWidget {
         data: (p) => p == null
             ? const LoadingView()
             : RefreshIndicator(
-                onRefresh: () => ref.refresh(currentProfileProvider.future),
+                onRefresh: () async {
+                  ref.invalidate(myLendingsProvider);
+                  ref.invalidate(currentProfileProvider);
+                  await ref.read(currentProfileProvider.future);
+                },
                 child: ListView(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   children: [
-                    _ProfileHeader(profile: p),
+                    InkWell(
+                      onTap: () => context.push('/users/${p.id}'),
+                      child: _ProfileHeader(profile: p),
+                    ),
                     const Padding(
                       padding: EdgeInsets.symmetric(
                         horizontal: 16,
@@ -65,65 +99,72 @@ class MyPageScreen extends ConsumerWidget {
                       ),
                       child: VerificationBanner(),
                     ),
-                    const SizedBox(height: 8),
-                    ListTile(
-                      leading: const Icon(Icons.shopping_bag_outlined),
-                      title: const Text('My Borrowing'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => context.push('/my/borrowing'),
+                    const _SectionLabel('ACTIVITY'),
+                    item(
+                      Icons.shopping_bag_outlined,
+                      'My Borrowing',
+                      '/my/borrowing',
                     ),
-                    ListTile(
-                      leading: const Icon(Icons.handshake_outlined),
-                      title: const Text('My Lending'),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          if (ref.watch(pendingRequestCountProvider) > 0)
-                            Badge(
-                              label: Text(
-                                '${ref.watch(pendingRequestCountProvider)} new',
-                              ),
-                            ),
-                          const Icon(Icons.chevron_right_rounded),
-                        ],
-                      ),
-                      onTap: () => context.push('/my/lending'),
+                    item(
+                      Icons.handshake_outlined,
+                      'My Lending',
+                      '/my/lending',
+                      badge: newRequests > 0
+                          ? Badge(label: Text('$newRequests new'))
+                          : null,
                     ),
-                    ListTile(
-                      leading: const Icon(Icons.outbox_outlined),
-                      title: const Text('My Requests'),
-                      subtitle: const Text('Requests waiting for a lender'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => context.push('/my/borrowing?tab=0'),
+                    item(
+                      Icons.inventory_2_outlined,
+                      'My Listings',
+                      '/my/listings',
                     ),
-                    ListTile(
-                      leading: const Icon(Icons.inventory_2_outlined),
-                      title: const Text('My Listings'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => context.push('/my/listings'),
+                    item(
+                      Icons.outbox_outlined,
+                      'My Requests',
+                      '/my/borrowing?tab=0',
+                      subtitle: 'Requests waiting for a lender',
                     ),
-                    ListTile(
-                      leading: const Icon(Icons.favorite_border_rounded),
-                      title: const Text('Favorites'),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => context.push('/my/favorites'),
+                    item(
+                      Icons.favorite_border_rounded,
+                      'Favorites',
+                      '/my/favorites',
+                    ),
+                    item(
+                      Icons.star_outline_rounded,
+                      'Reviews',
+                      '/users/${p.id}',
                     ),
                     const Divider(),
-                    ListTile(
-                      leading: const Icon(Icons.shield_outlined),
-                      title: const Text('Student verification'),
-                      subtitle: Text(_statusLabel(p)),
-                      trailing: const Icon(Icons.chevron_right_rounded),
-                      onTap: () => context.push('/verify'),
+                    const _SectionLabel('ACCOUNT'),
+                    item(
+                      Icons.person_outline_rounded,
+                      'Edit Profile',
+                      '/my/edit',
+                    ),
+                    item(
+                      Icons.shield_outlined,
+                      'Student verification',
+                      '/verify',
+                      subtitle: _statusLabel(p),
+                    ),
+                    item(Icons.settings_outlined, 'Settings', '/settings'),
+                    item(
+                      Icons.help_outline_rounded,
+                      'Help / Report Problem',
+                      '/help',
                     ),
                     if (p.isAdmin) ...[
                       const Divider(),
                       const _SectionLabel('ADMIN'),
-                      ListTile(
-                        leading: const Icon(Icons.how_to_reg_outlined),
-                        title: const Text('Verification requests'),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => context.push('/admin/verifications'),
+                      item(
+                        Icons.admin_panel_settings_outlined,
+                        'Admin tools',
+                        '/admin',
+                      ),
+                      item(
+                        Icons.how_to_reg_outlined,
+                        'Verification requests',
+                        '/admin/verifications',
                       ),
                     ],
                     const Divider(),

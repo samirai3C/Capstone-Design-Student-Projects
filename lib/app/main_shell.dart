@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import '../features/borrowing/providers/borrowing_providers.dart';
 import '../features/chat/providers/chat_providers.dart';
+import '../features/notifications/providers/notifications_providers.dart';
 import '../features/verification/presentation/verification_banner.dart';
 import 'theme.dart';
 
@@ -50,6 +51,7 @@ class MainShell extends ConsumerWidget {
     // Live updates for chats and borrowings while logged in.
     ref.watch(chatLiveUpdatesProvider);
     ref.watch(borrowingLiveUpdatesProvider);
+    ref.watch(notificationsLiveProvider);
     final chatBadge = ref.watch(unreadMessagesProvider);
     return Scaffold(
       body: navigationShell,

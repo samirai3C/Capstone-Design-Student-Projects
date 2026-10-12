@@ -136,6 +136,34 @@ class _ItemDetailView extends ConsumerWidget {
                   ),
                   child: FavoriteButton(itemId: item.id),
                 ),
+              if (!isOwner)
+                Container(
+                  margin: const EdgeInsets.only(right: 8),
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                  child: PopupMenuButton<String>(
+                    tooltip: 'More',
+                    icon: const Icon(Icons.more_vert_rounded),
+                    onSelected: (_) => context.push(
+                      Uri(
+                        path: '/report',
+                        queryParameters: {
+                          'item': item.id,
+                          'user': item.ownerId,
+                          'about': item.title,
+                        },
+                      ).toString(),
+                    ),
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(
+                        value: 'report',
+                        child: Text('Report listing'),
+                      ),
+                    ],
+                  ),
+                ),
               if (isOwner)
                 Container(
                   margin: const EdgeInsets.only(right: 8),
@@ -179,7 +207,11 @@ class _ItemDetailView extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (item.owner != null) _LenderCard(owner: item.owner!),
+                if (item.owner != null)
+                  InkWell(
+                    onTap: () => context.push('/users/${item.owner!.id}'),
+                    child: _LenderCard(owner: item.owner!),
+                  ),
                 const Divider(),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),

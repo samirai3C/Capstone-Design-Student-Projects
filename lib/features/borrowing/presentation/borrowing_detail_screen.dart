@@ -11,6 +11,8 @@ import '../../../shared/models/borrowing.dart';
 import '../../auth/providers/auth_providers.dart';
 import '../../chat/providers/chat_providers.dart';
 import '../../listings/presentation/widgets/item_widgets.dart';
+import '../../reviews/presentation/review_widgets.dart';
+import '../../reviews/providers/reviews_providers.dart';
 import '../providers/borrowing_providers.dart';
 import 'widgets/borrowing_widgets.dart';
 
@@ -138,6 +140,7 @@ class _DetailBody extends ConsumerWidget {
 
         // Other student
         ListTile(
+          onTap: () => context.push('/users/${other.id}'),
           leading: UserAvatar(name: other.fullName, url: other.avatarUrl),
           title: Row(
             children: [
@@ -203,6 +206,33 @@ class _DetailBody extends ConsumerWidget {
             subtitle: 'Both students confirm each step. BorrowSafe never handles money.',
             children: [for (final s in b.steps) _StepTile(step: s)],
           ),
+        if (b.status == BorrowingStatus.completed)
+          _ReviewsSection(b: b, userId: userId),
+        if (b.status != BorrowingStatus.pending)
+          Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Center(
+              child: TextButton.icon(
+                key: const Key('report-borrowing'),
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.textSecondary,
+                ),
+                onPressed: () => context.push(
+                  Uri(
+                    path: '/report',
+                    queryParameters: {
+                      'borrowing': b.id,
+                      'item': b.item.id,
+                      'user': other.id,
+                      'about': '${b.item.title} · ${other.fullName}',
+                    },
+                  ).toString(),
+                ),
+                icon: const Icon(Icons.flag_outlined, size: 18),
+                label: const Text('Report a problem'),
+              ),
+            ),
+          ),
       ],
     );
   }
@@ -225,6 +255,19 @@ class _ActionBar extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final lender = b.isLender(userId);
     final actions = b.actionsFor(userId);
+    if (b.status == BorrowingStatus.completed) {
+      final reviews = ref.watch(borrowingReviewsProvider(b.id)).value;
+      final reviewed = reviews?.any((r) => r.reviewerId == userId) ?? true;
+      if (reviewed) return const SizedBox.shrink();
+      return _BarFrame(
+        child: FilledButton.icon(
+          key: const Key('leave-review'),
+          onPressed: () => showWriteReviewSheet(context, ref, b),
+          icon: const Icon(Icons.star_rounded),
+          label: Text('Review ${b.otherParty(userId).fullName}'),
+        ),
+      );
+    }
     if (actions.isEmpty) return const SizedBox.shrink();
 
     final main = actions
@@ -250,19 +293,39 @@ class _ActionBar extends ConsumerWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              for (final (i, a) in main.indexed) ...[
-                if (i > 0) const SizedBox(height: 8),
-                i == 0
-                    ? FilledButton(
-                        onPressed: () =>
-                            runBorrowingAction(context, ref, b, a, lender),
-                        child: Text(actionText(a, b, lender).label),
-                      )
-                    : OutlinedButton(
-                        onPressed: () =>
-                            runBorrowingAction(context, ref, b, a, lender),
-                        child: Text(actionText(a, b, lender).label),
+              if (main.isNotEmpty)
+                FilledButton(
+                  onPressed: () =>
+                      runBorrowingAction(context, ref, b, main.first, lender),
+                  child: Text(actionText(main.first, b, lender).label),
+                ),
+              // Remaining confirmations side by side to keep the bar compact.
+              if (main.length > 1) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    for (final (i, a) in main.skip(1).indexed) ...[
+                      if (i > 0) const SizedBox(width: 8),
+                      Expanded(
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            minimumSize: const Size.fromHeight(44),
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                          ),
+                          onPressed: () =>
+                              runBorrowingAction(context, ref, b, a, lender),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              actionText(a, b, lender).label,
+                              style: const TextStyle(fontSize: 14),
+                            ),
+                          ),
+                        ),
                       ),
+                    ],
+                  ],
+                ),
               ],
               for (final a in secondary)
                 TextButton(
@@ -277,6 +340,57 @@ class _ActionBar extends ConsumerWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _BarFrame extends StatelessWidget {
+  const _BarFrame({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(
+      color: Colors.white,
+      border: Border(top: BorderSide(color: AppColors.border)),
+    ),
+    child: SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 10, 16, 8),
+        child: child,
+      ),
+    ),
+  );
+}
+
+class _ReviewsSection extends ConsumerWidget {
+  const _ReviewsSection({required this.b, required this.userId});
+
+  final Borrowing b;
+  final String userId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final reviews = ref.watch(borrowingReviewsProvider(b.id)).value ?? const [];
+    return _Section(
+      title: 'Reviews',
+      children: reviews.isEmpty
+          ? [
+              const Text(
+                'No reviews yet. Share how it went!',
+                style: TextStyle(color: AppColors.textSecondary),
+              ),
+            ]
+          : [
+              for (final r in reviews)
+                ReviewTile(
+                  review: r,
+                  label: r.reviewerId == userId
+                      ? 'Your review'
+                      : r.reviewerName,
+                ),
+            ],
     );
   }
 }

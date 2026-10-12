@@ -416,4 +416,40 @@ do $$ begin
 end $$;
 select pg_temp.act_as(null);
 
+-- ------------------------------------------------------------
+\echo 'TEST 19: reports – students see only their own; admin resolves and reporter is notified'
+select pg_temp.act_as(:B);
+insert into user_reports (reporter_id, type, description, item_id, reported_user_id)
+values (auth.uid(), 'incorrect_description', 'The camera has no lens included.',
+        '00000000-0000-4000-c000-000000000002', '00000000-0000-4000-b000-00000000000a');
+select pg_temp.expect_error($q$insert into user_reports (reporter_id, type, description, status)
+  values (auth.uid(), 'other', 'Trying to pre-resolve', 'resolved')$q$, 'row-level security');
+do $$ declare n int; begin
+  update user_reports set status = 'resolved';
+  get diagnostics n = row_count;
+  assert n = 0, 'student resolved their own report';
+end $$;
+select pg_temp.act_as(:A);
+do $$ begin
+  assert (select count(*) from user_reports) = 0, 'A can read B''s report';
+end $$;
+select pg_temp.act_as(:ADMIN);
+update user_reports set status = 'resolved', admin_note = 'Owner updated the description.',
+  reviewed_by = auth.uid(), reviewed_at = now()
+  where type = 'incorrect_description';
+update items set status = 'paused' where id = '00000000-0000-4000-c000-000000000002';
+select pg_temp.act_as(null);
+do $$ begin
+  assert (select count(*) from notifications where user_id = '00000000-0000-4000-b000-00000000000b'
+          and type = 'report_update') = 1, 'reporter not notified';
+  assert (select status from items where id = '00000000-0000-4000-c000-000000000002') = 'paused',
+    'admin could not pause the listing';
+end $$;
+update items set status = 'active' where id = '00000000-0000-4000-c000-000000000002';
+
+\echo 'TEST 20: a new review notifies the reviewee'
+do $$ begin
+  assert (select count(*) from notifications where type = 'new_review') >= 1, 'no review notification';
+end $$;
+
 \echo 'All BorrowSafe database tests passed.'

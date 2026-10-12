@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../app/theme.dart';
 import '../errors/friendly_error.dart';
@@ -111,6 +112,11 @@ class VerifiedBadge extends StatelessWidget {
   }
 }
 
+/// avatar_url holds a storage path in the 'avatars' bucket (or a full URL).
+String _resolve(String value) => value.startsWith('http')
+    ? value
+    : Supabase.instance.client.storage.from('avatars').getPublicUrl(value);
+
 class UserAvatar extends StatelessWidget {
   const UserAvatar({super.key, required this.name, this.url, this.radius = 22});
 
@@ -131,7 +137,7 @@ class UserAvatar extends StatelessWidget {
     return CircleAvatar(
       radius: radius,
       backgroundColor: AppColors.primary.withValues(alpha: 0.15),
-      foregroundImage: url != null ? NetworkImage(url!) : null,
+      foregroundImage: url != null ? NetworkImage(_resolve(url!)) : null,
       child: Text(
         initials,
         style: TextStyle(
