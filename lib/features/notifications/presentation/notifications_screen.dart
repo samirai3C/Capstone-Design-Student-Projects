@@ -24,7 +24,8 @@ class NotificationBell extends ConsumerWidget {
       onPressed: () => context.push('/notifications'),
       icon: Badge(
         isLabelVisible: unread > 0,
-        label: Text(unread > 99 ? '99+' : '$unread'),
+        // The count is part of the tooltip; hide the bare number from screen readers.
+        label: ExcludeSemantics(child: Text(unread > 99 ? '99+' : '$unread')),
         child: const Icon(Icons.notifications_none_rounded),
       ),
     );
