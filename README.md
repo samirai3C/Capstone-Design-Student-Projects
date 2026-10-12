@@ -6,7 +6,7 @@ A university-only peer-to-peer borrowing and lending app (Flutter + Supabase),
 built as a capstone design project. First university: Kyungsung University.
 
 ## Tech stack
-- Flutter (Android & iOS), Dart, Material 3
+- Flutter (**Android, iOS and Web**), Dart, Material 3
 - Riverpod (state), go_router (navigation)
 - Supabase: Auth, PostgreSQL with Row Level Security, Storage, Realtime, pg_cron
 
@@ -37,15 +37,20 @@ supabase db reset              # re-apply migrations + seed.sql (clean demo data
 ## 2. Run the app
 ```bash
 cp env.example.json env.json   # local values below
-flutter run --dart-define-from-file=env.json
+flutter run --dart-define-from-file=env.json -d emulator-5554   # Android emulator
+flutter run --dart-define-from-file=env.json -d "iPhone 17"     # iOS simulator
+flutter run --dart-define-from-file=env.json -d chrome          # Web browser
 ```
 ```json
 { "SUPABASE_URL": "http://127.0.0.1:54321",
   "SUPABASE_PUBLISHABLE_KEY": "<PUBLISHABLE_KEY from `supabase status`>" }
 ```
-On the Android emulator the app automatically uses `10.0.2.2` (the emulator's
-address for this Mac) instead of `127.0.0.1`. `env.json` is git-ignored.
-Never put the secret / service-role key in the app.
+- Android emulator: the app automatically uses `10.0.2.2` (the emulator's address for this Mac).
+- iOS simulator and web: `127.0.0.1` works directly.
+- On a wide browser window the app is shown at phone width, centred.
+- `flutter devices` lists device ids. `env.json` is git-ignored. Never put the secret /
+  service-role key in the app.
+- Release web build: `flutter build web --dart-define-from-file=env.json` → `build/web`.
 
 ## Later: hosted Supabase
 Paste `supabase/setup_all.sql`, then `supabase/seed.sql`, into a hosted project's
@@ -61,15 +66,16 @@ SQL Editor and use its https URL + publishable key in `env.json`.
 
 ## Tests
 ```bash
-flutter analyze && flutter test                 # app
+flutter analyze && flutter test                  # 46 unit + widget tests (offline)
+dart run tool/smoke_test.dart                     # Auth / REST+RLS / Storage / Realtime
 psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" \
-  -f supabase/tests/test_security_and_flow.sql   # database rules (then: supabase db reset)
-dart run tool/smoke_test.dart                    # Auth/REST/Storage/Realtime end-to-end
-supabase/tests/run_db_tests.sh                   # same SQL tests on plain PostgreSQL 17
+  -f supabase/tests/test_security_and_flow.sql    # 20 database test groups (then: supabase db reset)
+tool/e2e.sh emulator-5554                         # end-to-end on Android
+tool/e2e.sh <iPhone-simulator-id>                 # end-to-end on iOS
+cd tool/web_e2e && npm install && node e2e.mjs    # end-to-end in Chrome (serve build/web on :8080)
 ```
-The database tests check RLS permissions, overlap protection, the full
-request → handover → return → deposit → completed → review lifecycle,
-admin-only functions, private storage and return reminders.
+Full results and the spec §39 checklist: [`docs/TESTING.md`](docs/TESTING.md).
+Presentation walkthrough: [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
 
 ## Key design decisions
 - **One `borrowings` table** holds a borrow from request to completion; its `status` moves
@@ -84,3 +90,6 @@ admin-only functions, private storage and return reminders.
 - **BorrowSafe never handles money.** Payments and deposits happen in person or by bank
   transfer; the app only records both sides' confirmations.
 - Return reminders are created daily at 09:00 KST by `pg_cron` as in-app notifications.
+- **Resilient networking:** database requests time out after 8 s (max 2 retries) so a dead
+  connection shows "No connection – Try again" instead of an endless spinner; live updates
+  (Supabase Realtime) refresh screens when the other student acts.

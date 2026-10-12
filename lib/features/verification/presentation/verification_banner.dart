@@ -80,52 +80,56 @@ Future<bool> ensureVerified(BuildContext context, WidgetRef ref) async {
   await showModalBottomSheet<void>(
     context: context,
     showDragHandle: true,
+    isScrollControlled: true,
     builder: (sheetContext) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Icon(
-              Icons.shield_outlined,
-              size: 40,
-              color: AppColors.primary,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              restricted
-                  ? 'Your account is restricted'
-                  : pending
-                  ? 'Verification under review'
-                  : 'Verified students only',
-              textAlign: TextAlign.center,
-              style: Theme.of(sheetContext).textTheme.titleLarge,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              restricted
-                  ? 'An administrator restricted this account. Please use Help / Report a problem.'
-                  : pending
-                  ? 'You can borrow and lend as soon as an administrator approves your student ID.'
-                  : 'To keep BorrowSafe safe, only verified students can borrow, lend and chat. '
-                        'It takes about a minute.',
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                height: 1.4,
+      child: SingleChildScrollView(
+        padding: EdgeInsets.zero,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Icon(
+                Icons.shield_outlined,
+                size: 40,
+                color: AppColors.primary,
               ),
-            ),
-            const SizedBox(height: 20),
-            if (!restricted)
-              FilledButton(
-                onPressed: () {
-                  Navigator.of(sheetContext).pop();
-                  context.push('/verify');
-                },
-                child: Text(pending ? 'View status' : 'Verify now'),
+              const SizedBox(height: 12),
+              Text(
+                restricted
+                    ? 'Your account is restricted'
+                    : pending
+                    ? 'Verification under review'
+                    : 'Verified students only',
+                textAlign: TextAlign.center,
+                style: Theme.of(sheetContext).textTheme.titleLarge,
               ),
-          ],
+              const SizedBox(height: 8),
+              Text(
+                restricted
+                    ? 'An administrator restricted this account. Please use Help / Report a problem.'
+                    : pending
+                    ? 'You can borrow and lend as soon as an administrator approves your student ID.'
+                    : 'To keep BorrowSafe safe, only verified students can borrow, lend and chat. '
+                          'It takes about a minute.',
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  height: 1.4,
+                ),
+              ),
+              const SizedBox(height: 20),
+              if (!restricted)
+                FilledButton(
+                  onPressed: () {
+                    Navigator.of(sheetContext).pop();
+                    context.push('/verify');
+                  },
+                  child: Text(pending ? 'View status' : 'Verify now'),
+                ),
+            ],
+          ),
         ),
       ),
     ),

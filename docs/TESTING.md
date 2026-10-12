@@ -1,0 +1,70 @@
+# BorrowSafe – Testing Report
+
+## Test suites
+| Suite | Command | Count | What it covers |
+|---|---|---|---|
+| Flutter unit + widget tests | `flutter test` | 46 tests | rules, validation, screens (offline fakes) |
+| Database security & logic | `psql "postgresql://postgres:postgres@127.0.0.1:54322/postgres" -f supabase/tests/test_security_and_flow.sql` | 20 groups | RLS, overlap protection, full lifecycle, admin |
+| Same SQL on plain PostgreSQL | `supabase/tests/run_db_tests.sh` | 20 groups | migrations apply cleanly from scratch |
+| API smoke test | `dart run tool/smoke_test.dart` | 26 checks | Auth, REST+RLS, Storage, Realtime, functions |
+| End-to-end, Android | `tool/e2e.sh emulator-5554` | 1 flow | real app + local Supabase |
+| End-to-end, iOS | `tool/e2e.sh <iPhone-simulator-id>` | 1 flow | real app + local Supabase |
+| End-to-end, Web (Chrome) | `tool/web_e2e/e2e.mjs` | 1 flow | release web build + local Supabase |
+
+The end-to-end flow: log in → browse → search → item details → borrow request with calendar
+dates (₩35,000 total) → live chat message → My Borrowing → log out.
+
+All suites passed on the final build. Database-level suites reset with `supabase db reset` first.
+
+## Spec §39 – required tests
+| Required test | Where it is verified |
+|---|---|
+| User registration | widget test *sign up…*; smoke test (sign-up → profile auto-created); device test |
+| Login / Logout | widget tests (*login validates*, *wrong password*, *successful login…logout*); e2e (all platforms) |
+| University verification | DB TEST 2, 12; smoke test (private upload → pending → admin approve → live notification); device test |
+| Create / Edit / Delete listing | widget test (*create listing errors*); device test (publish with photo, edit price, pause, delete incl. photo removal); smoke test (photo deletion permissions) |
+| Browse items / Search / Category filters | widget tests (*Home feed*, *Explore searches*); e2e; device test (search, price sort, Free only, condition filter) |
+| Borrow request | widget test (*borrow request: pick dates, see fee, send*); DB TEST 6, 8; e2e |
+| Approve / Decline request | DB TEST 7; widget test (*lender … accepts it*); device test |
+| **Overlapping booking prevention** | DB TEST 7 – two overlapping pending requests, only one can be approved; race-condition attempt refused; even the DB owner cannot create overlapping approved rows (exclusion constraint); unit test (spec example 15–18 vs 17–20); device test (reserved days disabled, crossing range refused) |
+| Chat permissions | DB TEST 9, 18; smoke test (outsider cannot read chat); device test (live messages) |
+| Payment confirmation | DB TEST 10; unit tests (*actionsFor*); device test |
+| Deposit confirmation | DB TEST 10, 11; device test (paid at pickup, returned at end) |
+| Handover confirmation | DB TEST 10; widget test (*borrower … confirm handover*); device test |
+| Return confirmation | DB TEST 10, 11; device test |
+| Favorites | widget test (*favorite heart*); device test |
+| Reviews | DB TEST 10, 20 (once per person, never self, only after completion); widget test (*leave a review once*); device test |
+| Notification creation | DB TEST 15, 19, 20; widget test (*bell … opens its target*); device test |
+| Admin access protection | DB TEST 12, 13, 19; smoke test (*non-admin cannot approve*); admin screens hidden for students |
+
+## Also tested
+| Condition | Result |
+|---|---|
+| **Slow / dead network** | API gateway container paused while the app was open: the app shows *"No connection. Check your internet and try again."* with **Try again** (database requests time out after 8 s with at most 2 retries), and recovers automatically when the server returns. Before the fix it spun for 1–2 minutes (Riverpod and Supabase retry defaults). |
+| **Empty results** | widget test (*No matching items*); empty states on every list |
+| **Invalid forms** | widget tests for login, sign-up, listing, report forms; DB check constraints |
+| **Unauthorized users** | DB TESTS 2–5, 9, 12–14; smoke test (anonymous cannot read items; cannot self-verify; cannot edit others' listings) |
+| **Expired sessions** | JWT lifetime set to 60 s, session revoked on the server: the app's token refresh failed and it returned to the login screen cleanly. |
+| **Missing images** | listings without photos show a category icon; broken image URLs fall back to the same; missing verification document shows "Document image unavailable" |
+| **Booking conflicts** | see overlap prevention above |
+| **Time zones** | dates use Korean time (KST) in the app and database; unit test checks 16:00 UTC is already the next day in Korea |
+| **Small screens / web** | layout overflows fixed (wrapping rows, compact action bar, scrollable sheets); on wide browser windows the app is shown at phone width |
+
+## Bugs found by testing and fixed
+1. Placeholder-URL check never matched (hostnames are lower-cased) – env tests.
+2. Supabase `.order()` sorts descending by default – categories reversed and *Price: low to high* sorted high to low.
+3. Deleting a listing left its photo in storage – storage needed a SELECT policy (migration 007).
+4. Borrowers lost access to an item if the lender paused it (migration 008).
+5. Spinner kept running behind the "Request sent!" dialog.
+6. Selected filter chips had navy text on a navy background.
+7. Dead network: endless spinner (no request timeout + 10 automatic retries).
+8. Several narrow-screen overflows (search bar, lender card, timeline, profile header, login link).
+9. Notification bell was announced to screen readers only as a number.
+
+## Known limitations
+- **Flutter web:** pressing the browser Back button while a chat text field has focus can log a
+  harmless focus-traversal error from the Flutter framework in the browser console; the app keeps
+  working normally.
+- Return reminders run daily via `pg_cron` (09:00 KST) as in-app notifications; push
+  notifications are planned for a later version.
+- Local development uses `http://` (local Supabase); a hosted deployment must use `https://`.

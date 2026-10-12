@@ -53,8 +53,24 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(path: '/login', builder: (_, _) => const LoginScreen()),
       GoRoute(path: '/signup', builder: (_, _) => const SignUpScreen()),
-      StatefulShellRoute.indexedStack(
+      StatefulShellRoute(
         builder: (context, state, shell) => MainShell(navigationShell: shell),
+        // Like indexedStack, but hidden tabs are excluded from focus and
+        // animations. Without this, Flutter web throws when the browser
+        // window regains focus and tries to focus a field in a hidden tab.
+        navigatorContainerBuilder: (context, shell, children) => IndexedStack(
+          index: shell.currentIndex,
+          children: [
+            for (final (i, child) in children.indexed)
+              ExcludeFocus(
+                excluding: i != shell.currentIndex,
+                child: TickerMode(
+                  enabled: i == shell.currentIndex,
+                  child: child,
+                ),
+              ),
+          ],
+        ),
         branches: [
           StatefulShellBranch(
             routes: [

@@ -114,7 +114,13 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               children: [
                 FilterChip(
-                  avatar: const Icon(Icons.tune_rounded, size: 18),
+                  avatar: Icon(
+                    Icons.tune_rounded,
+                    size: 18,
+                    color: filters.activeCount > 0
+                        ? Colors.white
+                        : AppColors.navy,
+                  ),
                   label: Text(
                     filters.activeCount == 0
                         ? 'Filters'

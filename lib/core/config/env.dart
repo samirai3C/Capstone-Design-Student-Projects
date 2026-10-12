@@ -1,4 +1,4 @@
-import 'dart:io' show Platform;
+import 'package:flutter/foundation.dart';
 
 /// Supabase connection settings, read at build time from `env.json`:
 ///
@@ -34,8 +34,13 @@ class Env {
 
   /// The URL the app should actually call. The Android emulator reaches the
   /// host computer at 10.0.2.2, not 127.0.0.1, so local URLs are rewritten.
-  static String resolvedSupabaseUrl({bool? isAndroid}) =>
-      resolveUrl(supabaseUrl, isAndroid: isAndroid ?? Platform.isAndroid);
+  /// Works on every platform, including the web (no dart:io).
+  static String resolvedSupabaseUrl({bool? isAndroid}) => resolveUrl(
+    supabaseUrl,
+    isAndroid:
+        isAndroid ??
+        (!kIsWeb && defaultTargetPlatform == TargetPlatform.android),
+  );
 
   static String resolveUrl(String url, {required bool isAndroid}) {
     final uri = Uri.parse(url);

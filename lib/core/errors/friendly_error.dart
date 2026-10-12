@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -9,7 +8,16 @@ import 'app_exception.dart';
 /// Database functions raise readable messages, so those are shown as-is.
 String friendlyError(Object error) {
   if (error is AppException) return error.message;
-  if (error is SocketException || error is TimeoutException) {
+  // Network failures look different on mobile (SocketException) and web
+  // (ClientException: XMLHttpRequest error), so match on the text.
+  final text = error.toString();
+  if (error is TimeoutException ||
+      text.contains('SocketException') ||
+      text.contains('Failed host lookup') ||
+      text.contains('XMLHttpRequest') ||
+      text.contains('Connection refused') ||
+      text.contains('Connection closed') ||
+      text.contains('ClientException')) {
     return 'No connection. Check your internet and try again.';
   }
   if (error is AuthException) {
@@ -38,10 +46,6 @@ String friendlyError(Object error) {
   }
   if (error is StorageException) {
     return 'Upload failed: ${error.message}';
-  }
-  final text = error.toString();
-  if (text.contains('ClientException') || text.contains('Connection refused')) {
-    return 'Cannot reach the server. Check your connection and try again.';
   }
   return 'Something went wrong. Please try again.';
 }

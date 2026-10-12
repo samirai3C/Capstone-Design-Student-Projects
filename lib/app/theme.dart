@@ -114,10 +114,17 @@ class AppTheme {
         selectedColor: AppColors.navy,
         side: BorderSide.none,
         shape: const StadiumBorder(),
-        labelStyle: const TextStyle(
-          color: AppColors.navy,
+        // FilterChip and ChoiceChip both read labelStyle; resolve the color by
+        // state so selected chips (navy background) get white text.
+        labelStyle: TextStyle(
+          color: WidgetStateColor.resolveWith(
+            (states) => states.contains(WidgetState.selected)
+                ? Colors.white
+                : AppColors.navy,
+          ),
           fontWeight: FontWeight.w500,
         ),
+        iconTheme: const IconThemeData(color: AppColors.navy, size: 18),
         secondaryLabelStyle: const TextStyle(
           color: Colors.white,
           fontWeight: FontWeight.w600,

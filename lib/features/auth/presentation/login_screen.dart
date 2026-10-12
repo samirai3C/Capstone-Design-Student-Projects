@@ -134,8 +134,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         : const Text('Log in'),
                   ),
                   const SizedBox(height: 12),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
                     children: [
                       const Text('New to BorrowSafe?'),
                       TextButton(
