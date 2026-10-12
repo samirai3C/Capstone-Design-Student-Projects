@@ -200,7 +200,7 @@ Future<void> showCheckEmailDialog(
     builder: (ctx) => Consumer(
       builder: (ctx, ref, _) => _AuthDialogCard(
         icon: Icons.mark_email_unread_outlined,
-        iconColor: AppColors.primary,
+        iconColor: AppColors.primaryInk,
         title: 'Check your email',
         children: [
           const Text(
@@ -345,7 +345,7 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
     if (_sent) {
       return _AuthDialogCard(
         icon: Icons.mark_email_read_outlined,
-        iconColor: AppColors.primary,
+        iconColor: AppColors.primaryInk,
         title: 'Check your email',
         children: [
           Text(
@@ -368,7 +368,7 @@ class _ForgotPasswordDialogState extends ConsumerState<_ForgotPasswordDialog> {
     }
     return _AuthDialogCard(
       icon: Icons.lock_reset_rounded,
-      iconColor: AppColors.primary,
+      iconColor: AppColors.primaryInk,
       title: 'Forgot password?',
       children: [
         const Text(

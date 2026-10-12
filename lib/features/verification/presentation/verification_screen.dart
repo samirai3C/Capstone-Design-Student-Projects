@@ -91,7 +91,7 @@ class _StatusCard extends StatelessWidget {
       ),
       VerificationStatus.unverified => (
         Icons.shield_outlined,
-        AppColors.primary,
+        AppColors.primaryInk,
         'Verify your student status',
         'Only verified students can borrow, lend and chat. This keeps BorrowSafe safe for everyone.\n\n'
             '1. Enter your student number\n'
@@ -322,7 +322,7 @@ class _SubmitFormState extends ConsumerState<_SubmitForm> {
                     dimension: 22,
                     child: CircularProgressIndicator(
                       strokeWidth: 2.5,
-                      color: Colors.white,
+                      color: AppColors.navy,
                     ),
                   )
                 : const Text('Submit for review'),

@@ -37,89 +37,92 @@ class ChatsScreen extends ConsumerWidget {
                   ],
                 )
               : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   itemCount: list.length,
-                  separatorBuilder: (_, _) => const Divider(indent: 80),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (_, i) {
                     final c = list[i];
                     final unread = c.unreadCount > 0;
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 16,
-                        vertical: 6,
+                    // Unread conversations get a pale-orange card, bold text
+                    // and a count badge (not colour alone).
+                    return Material(
+                      color: unread ? AppColors.primaryTint : AppColors.surface,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(22),
+                        side: BorderSide(
+                          color: unread ? AppColors.primary : AppColors.border,
+                        ),
                       ),
-                      onTap: () => context.push('/chats/${c.id}'),
-                      leading: UserAvatar(
-                        name: c.otherUserName,
-                        url: c.otherUserAvatar,
-                        radius: 24,
-                      ),
-                      title: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              c.otherUserName,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w600,
+                      clipBehavior: Clip.antiAlias,
+                      child: ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 6,
+                        ),
+                        onTap: () => context.push('/chats/${c.id}'),
+                        leading: UserAvatar(
+                          name: c.otherUserName,
+                          url: c.otherUserAvatar,
+                          radius: 24,
+                        ),
+                        title: Row(
+                          children: [
+                            Flexible(
+                              child: Text(
+                                c.otherUserName,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  fontWeight: unread
+                                      ? FontWeight.w800
+                                      : FontWeight.w700,
+                                ),
                               ),
                             ),
-                          ),
-                          const SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              '· ${c.itemTitle}',
+                          ],
+                        ),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              c.lastMessage ?? 'No messages yet',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                color: unread
+                                    ? AppColors.text
+                                    : AppColors.textSecondary,
+                                fontWeight: unread
+                                    ? FontWeight.w700
+                                    : FontWeight.w500,
+                              ),
+                            ),
+                            Text(
+                              '${c.itemTitle} · ${timeAgo(c.lastMessageAt)}',
+                              maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
                                 fontSize: 12,
                                 color: AppColors.textSecondary,
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-                      subtitle: Text(
-                        c.lastMessage ?? 'No messages yet',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: unread
-                              ? AppColors.text
-                              : AppColors.textSecondary,
-                          fontWeight: unread
-                              ? FontWeight.w600
-                              : FontWeight.normal,
+                          ],
                         ),
-                      ),
-                      trailing: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(
-                            timeAgo(c.lastMessageAt),
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppColors.textSecondary,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          if (unread)
-                            Badge(
-                              label: Text('${c.unreadCount}'),
-                              backgroundColor: AppColors.primary,
-                            )
-                          else
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(6),
-                              child: SizedBox.square(
-                                dimension: 28,
-                                child: ItemImage(
-                                  path: c.itemImagePath,
-                                  categorySlug: '',
-                                  iconSize: 14,
+                        trailing: unread
+                            ? Badge(
+                                label: Text('${c.unreadCount}'),
+                                backgroundColor: AppColors.primaryInk,
+                              )
+                            : ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: SizedBox.square(
+                                  dimension: 34,
+                                  child: ItemImage(
+                                    path: c.itemImagePath,
+                                    categorySlug: '',
+                                    iconSize: 16,
+                                  ),
                                 ),
                               ),
-                            ),
-                        ],
                       ),
                     );
                   },

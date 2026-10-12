@@ -45,8 +45,17 @@ class _BorrowingTabsScreen extends ConsumerWidget {
           bottom: TabBar(
             isScrollable: true,
             tabAlignment: TabAlignment.start,
-            labelColor: AppColors.text,
-            indicatorColor: AppColors.primary,
+            padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+            labelPadding: const EdgeInsets.symmetric(horizontal: 16),
+            dividerHeight: 0,
+            labelColor: AppColors.onPrimary,
+            unselectedLabelColor: AppColors.textSecondary,
+            indicatorSize: TabBarIndicatorSize.tab,
+            // Selected tab: pastel-orange pill with navy text (8.0:1).
+            indicator: const ShapeDecoration(
+              color: AppColors.primary,
+              shape: StadiumBorder(),
+            ),
             tabs: [
               for (final t in tabs)
                 Tab(
@@ -76,17 +85,17 @@ class _BorrowingTabsScreen extends ConsumerWidget {
                         return ListView(
                           children: [
                             EmptyState(
-                              icon: Icons.inbox_outlined,
-                              title: 'Nothing here',
+                              icon: Icons.inbox_rounded,
+                              title: 'Nothing here yet',
                               message: emptyText,
                             ),
                           ],
                         );
                       }
                       return ListView.separated(
+                        padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
                         itemCount: items.length,
-                        separatorBuilder: (_, _) =>
-                            const Divider(indent: 16, endIndent: 16),
+                        separatorBuilder: (_, _) => const SizedBox(height: 12),
                         itemBuilder: (_, i) => BorrowingCard(
                           borrowing: items[i],
                           userId: userId,

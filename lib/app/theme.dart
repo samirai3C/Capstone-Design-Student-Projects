@@ -1,45 +1,66 @@
 import 'package:flutter/material.dart';
 
-/// BorrowSafe palette: warm, calm and student-friendly.
-/// Cream and white carry most surfaces; sage marks primary actions and
-/// selection; forest green is for strong headings; terracotta is a
-/// sparing secondary accent.
+/// BorrowSafe palette: warm cream, pastel orange and deep navy.
+///
+/// WCAG contrast (checked): navy on pastel orange 8.0:1, so filled orange
+/// controls always use navy labels. Pastel orange is only 2.0:1 on white and
+/// is never used for text or meaningful icons on light backgrounds; those use
+/// [primaryInk] (5.5:1 on white, 5.3:1 on cream, 4.9:1 on [primaryTint]).
+/// Slate secondary text 5.3–6.0:1; green on [successTint] 5.4:1.
 class AppColors {
   const AppColors._();
 
-  static const primary = Color(0xFF6F8F72); // sage green – buttons, selection
-  static const forest = Color(0xFF425B46); // dark forest – strong headings
-  static const accent = Color(0xFFD98C6B); // terracotta – secondary accent
-  static const background = Color(0xFFF8F5EE); // warm cream
+  static const primary = Color(0xFFF6A76F); // vibrant orange – fills, accents
+  static const onPrimary = Color(0xFF17223B); // labels/icons on orange
+  static const primaryInk = Color(0xFFA94F18); // orange text/icons on light bg
+  static const primaryTint = Color(0xFFFFF0E5); // soft orange backgrounds
+
+  static const navy = Color(0xFF17223B); // headings, strong text
+  static const background = Color(0xFFFFF9F4); // warm neutral
   static const surface = Color(0xFFFFFFFF); // cards, sheets, inputs
-  static const text = Color(0xFF2E332F); // main text
-  static const textSecondary = Color(0xFF6D756F);
-  static const success = Color(0xFF5F8F66);
-  static const danger = Color(0xFFC75C5C); // error
-  static const border = Color(0xFFE3DED4);
+  static const text = Color(0xFF17223B);
+  static const textSecondary = Color(0xFF5A6478);
+  static const success = Color(0xFF23704A);
+  static const successTint = Color(0xFFE7F5EC);
+  static const danger = Color(0xFFB42318);
+  static const dangerTint = Color(0xFFFDECEA);
+  static const border = Color(0xFFF0E4D8);
 
-  /// Soft warm tint for placeholders, image backgrounds and quiet fills.
-  static const surfaceGrey = Color(0xFFF1EDE4);
+  /// Quiet warm fill for image placeholders and unselected chips.
+  static const surfaceGrey = Color(0xFFF8EEE6);
 
-  /// Pending / attention states use the terracotta accent.
-  static const warning = accent;
+  /// Pending / attention states use the dark orange ink.
+  static const warning = primaryInk;
+  static const accent = primaryInk;
   static const free = success;
+
+  /// Kept for older call sites: headings now use navy.
+  static const forest = navy;
 }
 
 class AppTheme {
   const AppTheme._();
 
-  static const radius = 16.0;
-  static const fontFamily = 'Comfortaa';
+  static const radius = 18.0;
+  static const fontFamily = 'Manrope';
+
+  /// Very soft shadow used for floating elements (search bar, cards on photos).
+  static List<BoxShadow> get softShadow => [
+    BoxShadow(
+      color: AppColors.navy.withValues(alpha: 0.06),
+      blurRadius: 18,
+      offset: const Offset(0, 6),
+    ),
+  ];
 
   static ThemeData light() {
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.primary,
       primary: AppColors.primary,
-      onPrimary: Colors.white,
-      secondary: AppColors.forest,
+      onPrimary: AppColors.onPrimary,
+      secondary: AppColors.navy,
       onSecondary: Colors.white,
-      tertiary: AppColors.accent,
+      tertiary: AppColors.primaryInk,
       surface: AppColors.surface,
       onSurface: AppColors.text,
       error: AppColors.danger,
@@ -55,14 +76,11 @@ class AppTheme {
     // Body text stays regular weight; only headings and key buttons are heavy.
     final t = base.textTheme.apply(
       bodyColor: AppColors.text,
-      displayColor: AppColors.forest,
+      displayColor: AppColors.navy,
     );
-    TextStyle? heading(TextStyle? s, [FontWeight w = FontWeight.w700]) => s
-        ?.copyWith(fontWeight: w, color: AppColors.forest, letterSpacing: -0.2);
+    TextStyle? heading(TextStyle? s, [FontWeight w = FontWeight.w800]) =>
+        s?.copyWith(fontWeight: w, color: AppColors.navy, letterSpacing: -0.3);
 
-    final rounded = RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(radius),
-    );
     const buttonText = TextStyle(
       fontFamily: fontFamily,
       fontSize: 16,
@@ -78,27 +96,34 @@ class AppTheme {
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.background,
       textTheme: t.copyWith(
+        headlineMedium: heading(t.headlineMedium),
         headlineSmall: heading(t.headlineSmall),
         titleLarge: heading(t.titleLarge),
-        titleMedium: heading(t.titleMedium, FontWeight.w600),
+        titleMedium: heading(t.titleMedium, FontWeight.w700),
         titleSmall: t.titleSmall?.copyWith(
-          fontWeight: FontWeight.w600,
+          fontWeight: FontWeight.w700,
           color: AppColors.text,
         ),
-        bodyLarge: t.bodyLarge?.copyWith(height: 1.45),
-        bodyMedium: t.bodyMedium?.copyWith(height: 1.45),
-        labelLarge: t.labelLarge?.copyWith(fontWeight: FontWeight.w600),
+        bodyLarge: t.bodyLarge?.copyWith(
+          fontWeight: FontWeight.w500,
+          height: 1.5,
+        ),
+        bodyMedium: t.bodyMedium?.copyWith(
+          fontWeight: FontWeight.w500,
+          height: 1.5,
+        ),
+        labelLarge: t.labelLarge?.copyWith(fontWeight: FontWeight.w700),
       ),
       appBarTheme: const AppBarTheme(
         backgroundColor: AppColors.background,
-        foregroundColor: AppColors.forest,
+        foregroundColor: AppColors.navy,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0.5,
         centerTitle: false,
         titleTextStyle: TextStyle(
           fontFamily: fontFamily,
-          color: AppColors.forest,
+          color: AppColors.navy,
           fontSize: 20,
           fontWeight: FontWeight.w700,
         ),
@@ -108,7 +133,7 @@ class AppTheme {
         elevation: 0,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(radius),
+          borderRadius: BorderRadius.circular(radius + 4),
           side: const BorderSide(color: AppColors.border),
         ),
       ),
@@ -116,14 +141,14 @@ class AppTheme {
         filled: true,
         fillColor: AppColors.surface,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 15,
+          horizontal: 18,
+          vertical: 16,
         ),
         border: inputBorder(AppColors.border),
         enabledBorder: inputBorder(AppColors.border),
-        focusedBorder: inputBorder(AppColors.primary, 1.6),
+        focusedBorder: inputBorder(AppColors.primaryInk, 1.8),
         errorBorder: inputBorder(AppColors.danger),
-        focusedErrorBorder: inputBorder(AppColors.danger, 1.6),
+        focusedErrorBorder: inputBorder(AppColors.danger, 1.8),
         hintStyle: const TextStyle(
           color: AppColors.textSecondary,
           fontWeight: FontWeight.w400,
@@ -131,6 +156,10 @@ class AppTheme {
         labelStyle: const TextStyle(
           color: AppColors.textSecondary,
           fontWeight: FontWeight.w500,
+        ),
+        floatingLabelStyle: const TextStyle(
+          color: AppColors.primaryInk,
+          fontWeight: FontWeight.w600,
         ),
         prefixIconColor: AppColors.textSecondary,
         suffixIconColor: AppColors.textSecondary,
@@ -142,28 +171,28 @@ class AppTheme {
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.primary,
-          foregroundColor: Colors.white,
+          foregroundColor: AppColors.onPrimary,
           disabledBackgroundColor: AppColors.border,
           disabledForegroundColor: AppColors.textSecondary,
-          minimumSize: const Size.fromHeight(54),
-          shape: rounded,
+          minimumSize: const Size.fromHeight(56),
+          shape: const StadiumBorder(),
           elevation: 0,
           textStyle: buttonText,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size.fromHeight(54),
-          shape: rounded,
-          foregroundColor: AppColors.forest,
+          minimumSize: const Size.fromHeight(56),
+          shape: const StadiumBorder(),
+          foregroundColor: AppColors.navy,
           backgroundColor: AppColors.surface,
-          side: const BorderSide(color: AppColors.border),
-          textStyle: buttonText.copyWith(fontWeight: FontWeight.w600),
+          side: const BorderSide(color: AppColors.border, width: 1.2),
+          textStyle: buttonText,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.forest,
+          foregroundColor: AppColors.primaryInk,
           textStyle: const TextStyle(
             fontFamily: fontFamily,
             fontWeight: FontWeight.w700,
@@ -171,27 +200,23 @@ class AppTheme {
         ),
       ),
       iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(foregroundColor: AppColors.forest),
+        style: IconButton.styleFrom(foregroundColor: AppColors.navy),
       ),
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: AppColors.surface,
         selectedColor: AppColors.primary,
         side: const BorderSide(color: AppColors.border),
         shape: const StadiumBorder(),
-        // FilterChip and ChoiceChip both read labelStyle; resolve the color by
-        // state so selected chips (sage background) get white text.
-        labelStyle: TextStyle(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        // Selected chips are orange with navy text (5.5:1).
+        labelStyle: const TextStyle(
           fontFamily: fontFamily,
-          color: WidgetStateColor.resolveWith(
-            (states) => states.contains(WidgetState.selected)
-                ? Colors.white
-                : AppColors.text,
-          ),
+          color: AppColors.text,
           fontWeight: FontWeight.w600,
         ),
         secondaryLabelStyle: const TextStyle(
           fontFamily: fontFamily,
-          color: Colors.white,
+          color: AppColors.onPrimary,
           fontWeight: FontWeight.w700,
         ),
         iconTheme: const IconThemeData(color: AppColors.text, size: 18),
@@ -201,31 +226,31 @@ class AppTheme {
         style: ButtonStyle(
           backgroundColor: WidgetStateProperty.resolveWith(
             (s) => s.contains(WidgetState.selected)
-                ? AppColors.primary.withValues(alpha: 0.16)
+                ? AppColors.primaryTint
                 : AppColors.surface,
           ),
           foregroundColor: WidgetStateProperty.resolveWith(
             (s) => s.contains(WidgetState.selected)
-                ? AppColors.forest
+                ? AppColors.primaryInk
                 : AppColors.text,
           ),
           side: const WidgetStatePropertyAll(
             BorderSide(color: AppColors.border),
           ),
           textStyle: const WidgetStatePropertyAll(
-            TextStyle(fontFamily: fontFamily, fontWeight: FontWeight.w600),
+            TextStyle(fontFamily: fontFamily, fontWeight: FontWeight.w700),
           ),
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        indicatorColor: AppColors.primary.withValues(alpha: 0.16),
-        height: 70,
+        indicatorColor: AppColors.primaryTint,
+        height: 72,
         iconTheme: WidgetStateProperty.resolveWith(
           (states) => IconThemeData(
             color: states.contains(WidgetState.selected)
-                ? AppColors.forest
+                ? AppColors.primaryInk
                 : AppColors.textSecondary,
           ),
         ),
@@ -237,15 +262,15 @@ class AppTheme {
                 ? FontWeight.w700
                 : FontWeight.w500,
             color: states.contains(WidgetState.selected)
-                ? AppColors.forest
+                ? AppColors.primaryInk
                 : AppColors.textSecondary,
           ),
         ),
       ),
       tabBarTheme: const TabBarThemeData(
-        labelColor: AppColors.forest,
+        labelColor: AppColors.navy,
         unselectedLabelColor: AppColors.textSecondary,
-        indicatorColor: AppColors.primary,
+        indicatorColor: AppColors.primaryInk,
         labelStyle: TextStyle(
           fontFamily: fontFamily,
           fontWeight: FontWeight.w700,
@@ -258,34 +283,73 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
         titleTextStyle: const TextStyle(
           fontFamily: fontFamily,
           fontSize: 20,
           fontWeight: FontWeight.w700,
-          color: AppColors.forest,
+          color: AppColors.navy,
         ),
       ),
       bottomSheetTheme: const BottomSheetThemeData(
         backgroundColor: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         showDragHandle: true,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        ),
+      ),
+      popupMenuTheme: PopupMenuThemeData(
+        color: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      ),
+      datePickerTheme: DatePickerThemeData(
+        backgroundColor: AppColors.surface,
+        surfaceTintColor: Colors.transparent,
+        headerBackgroundColor: AppColors.primaryTint,
+        headerForegroundColor: AppColors.navy,
+        rangeSelectionBackgroundColor: AppColors.primaryTint,
+        todayForegroundColor: const WidgetStatePropertyAll(
+          AppColors.primaryInk,
+        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      ),
+      checkboxTheme: CheckboxThemeData(
+        fillColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected) ? AppColors.primaryInk : null,
+        ),
+      ),
+      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.onPrimary,
       ),
       badgeTheme: const BadgeThemeData(
-        backgroundColor: AppColors.accent,
+        backgroundColor: AppColors.primaryInk,
         textColor: Colors.white,
       ),
       progressIndicatorTheme: const ProgressIndicatorThemeData(
-        color: AppColors.primary,
+        color: AppColors.primaryInk,
+        linearTrackColor: AppColors.primaryTint,
       ),
+      // Off switches keep a slate outline and thumb so the control is
+      // visible (≥3:1) on white and cream.
       switchTheme: SwitchThemeData(
         trackColor: WidgetStateProperty.resolveWith(
           (s) => s.contains(WidgetState.selected)
-              ? AppColors.primary
-              : AppColors.border,
+              ? AppColors.primaryInk
+              : AppColors.surfaceGrey,
         ),
-        thumbColor: const WidgetStatePropertyAll(Colors.white),
-        trackOutlineColor: const WidgetStatePropertyAll(Colors.transparent),
+        thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? Colors.white
+              : AppColors.textSecondary,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? Colors.transparent
+              : AppColors.textSecondary,
+        ),
       ),
       dividerTheme: const DividerThemeData(
         color: AppColors.border,
@@ -293,17 +357,19 @@ class AppTheme {
         thickness: 1,
       ),
       listTileTheme: const ListTileThemeData(
-        iconColor: AppColors.forest,
+        iconColor: AppColors.navy,
         textColor: AppColors.text,
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.forest,
+        backgroundColor: AppColors.navy,
         contentTextStyle: const TextStyle(
           fontFamily: fontFamily,
           color: Colors.white,
+          fontWeight: FontWeight.w600,
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        actionTextColor: AppColors.primary, // 8.0:1 on navy
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
     );
   }

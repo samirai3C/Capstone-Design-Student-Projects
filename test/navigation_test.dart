@@ -90,11 +90,36 @@ void main() {
     await tester.tap(find.text('Lend'));
     await tester.pumpAndSettle();
     expect(find.text('Verified students only'), findsOneWidget);
-    expect(find.text('Lend an item'), findsNothing);
+    // The listing form must not open (Home's empty state also says "Lend an item").
+    expect(find.byKey(const Key('listing-submit')), findsNothing);
 
     await tester.tap(find.text('Verify now'));
     await tester.pumpAndSettle();
     expect(find.text('Student verification'), findsOneWidget);
     expect(find.text('Submit for review'), findsOneWidget);
   });
+
+  testWidgets(
+    'unverified student: Home empty-state "Lend an item" is also gated',
+    (tester) async {
+      tester.view.physicalSize = const Size(1080, 2400);
+      tester.view.devicePixelRatio = 2.5;
+      addTearDown(tester.view.reset);
+      await pumpApp(
+        tester,
+        FakeAuthRepository(
+          userId: 'user-1',
+          profile: testProfile(status: VerificationStatus.unverified),
+        ),
+      );
+      expect(find.text('No items here yet'), findsOneWidget);
+      await tester.ensureVisible(
+        find.widgetWithText(FilledButton, 'Lend an item'),
+      );
+      await tester.tap(find.widgetWithText(FilledButton, 'Lend an item'));
+      await tester.pumpAndSettle();
+      expect(find.text('Verified students only'), findsOneWidget);
+      expect(find.byKey(const Key('listing-submit')), findsNothing);
+    },
+  );
 }

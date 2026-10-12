@@ -39,6 +39,8 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    // Close the keyboard so it does not stay open on the next screen.
+    FocusScope.of(context).unfocus();
     setState(() {
       _loading = true;
       _error = null;
@@ -216,7 +218,7 @@ class _SignUpScreenState extends ConsumerState<SignUpScreen> {
                               dimension: 22,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.5,
-                                color: Colors.white,
+                                color: AppColors.navy,
                               ),
                             )
                           : const Text('Sign up'),

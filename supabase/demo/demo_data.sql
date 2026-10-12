@@ -133,11 +133,12 @@ from (values
 -- ---------- Borrowings in different stages ----------
 -- 1) Camera reserved by Seoyeon (approved) – shows blocked dates in the calendar.
 insert into public.borrowings (id, item_id, borrower_id, lender_id, start_date, end_date,
-  price_per_day, deposit_amount, payment_method, message, status, approved_at)
+  price_per_day, deposit_amount, payment_method, message, status, approved_at, created_at)
 values ('00000000-0000-4000-d000-000000000001', '00000000-0000-4000-c000-000000000002',
   '00000000-0000-4000-b000-00000000000b', '00000000-0000-4000-b000-00000000000a',
   public.kst_today() + 3, public.kst_today() + 6, 5000, 20000, 'pay_at_handover',
-  'Hi! I need the camera for our club photo event.', 'approved', now() - interval '1 day');
+  'Hi! I need the camera for our club photo event.', 'approved', now() - interval '1 day',
+  now() - interval '2 days');
 
 -- 2) Pending request for the projector – Minjun can accept/decline it.
 insert into public.borrowings (id, item_id, borrower_id, lender_id, start_date, end_date,
@@ -150,22 +151,25 @@ values ('00000000-0000-4000-d000-000000000002', '00000000-0000-4000-c000-0000000
 -- 3) Minjun is currently borrowing Seoyeon's speaker, due tomorrow.
 insert into public.borrowings (id, item_id, borrower_id, lender_id, start_date, end_date,
   price_per_day, deposit_amount, payment_method, status, approved_at,
-  lender_handover_at, borrower_handover_at, borrower_paid_at, lender_payment_received_at)
+  lender_handover_at, borrower_handover_at, borrower_paid_at, lender_payment_received_at,
+  created_at)
 values ('00000000-0000-4000-d000-000000000003', '00000000-0000-4000-c000-000000000008',
   '00000000-0000-4000-b000-00000000000a', '00000000-0000-4000-b000-00000000000b',
   public.kst_today() - 1, public.kst_today() + 1, 3000, 0, 'cash', 'borrowed',
   now() - interval '3 days', now() - interval '1 day', now() - interval '1 day',
-  now() - interval '1 day', now() - interval '1 day');
+  now() - interval '1 day', now() - interval '1 day', now() - interval '4 days');
 
 -- 4) A completed free borrowing of the calculator, with reviews.
 insert into public.borrowings (id, item_id, borrower_id, lender_id, start_date, end_date,
   price_per_day, deposit_amount, payment_method, status, approved_at,
-  lender_handover_at, borrower_handover_at, borrower_return_at, lender_return_at, completed_at)
+  lender_handover_at, borrower_handover_at, borrower_return_at, lender_return_at, completed_at,
+  created_at)
 values ('00000000-0000-4000-d000-000000000004', '00000000-0000-4000-c000-000000000001',
   '00000000-0000-4000-b000-00000000000b', '00000000-0000-4000-b000-00000000000a',
   public.kst_today() - 14, public.kst_today() - 12, 0, 0, 'free', 'completed',
   now() - interval '15 days', now() - interval '14 days', now() - interval '14 days',
-  now() - interval '12 days', now() - interval '12 days', now() - interval '12 days');
+  now() - interval '12 days', now() - interval '12 days', now() - interval '12 days',
+  now() - interval '16 days');
 update public.profiles set completed_count = 1
  where id in ('00000000-0000-4000-b000-00000000000a', '00000000-0000-4000-b000-00000000000b');
 

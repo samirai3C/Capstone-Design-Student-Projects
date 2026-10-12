@@ -83,6 +83,8 @@ void main() {
             .first,
         const Offset(-200, 0),
       );
+      await tester.ensureVisible(find.widgetWithText(ChoiceChip, 'Books'));
+      await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(ChoiceChip, 'Books'));
       await tester.pumpAndSettle();
       expect(find.text('Algorithms Textbook'), findsOneWidget);
@@ -137,13 +139,15 @@ void main() {
 
     expect(find.text('Seoyeon Park'), findsOneWidget);
     expect(find.textContaining('Verified student'), findsOneWidget);
-    expect(find.text('₩20,000 (refundable)'), findsOneWidget);
+    expect(find.text('+ ₩20,000 refundable deposit'), findsOneWidget);
     expect(find.text('Already reserved'), findsOneWidget);
     expect(find.text('Request to Borrow'), findsOneWidget);
   });
 
   testWidgets('owners see Edit instead of Request to Borrow', (tester) async {
     await pumpApp(tester);
+    await tester.ensureVisible(find.text('Algorithms Textbook'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Algorithms Textbook'));
     await tester.pumpAndSettle();
     expect(find.text('Request to Borrow'), findsNothing);
@@ -212,5 +216,61 @@ void main() {
     expect(find.text('Add at least one photo'), findsOneWidget);
     expect(find.text('Please check the highlighted fields.'), findsOneWidget);
     expect(find.text('Enter the item name'), findsOneWidget);
+  });
+
+  testWidgets(
+    'large accessibility text: home, item details and request form do not overflow',
+    (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpApp(tester);
+      expect(tester.takeException(), isNull);
+
+      await tester.ensureVisible(find.text('Canon EOS Camera'));
+      await tester.tap(find.text('Canon EOS Camera'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.drag(
+        find.byType(CustomScrollView).last,
+        const Offset(0, -800),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('Request to Borrow'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('small 320×568 screen with larger text does not overflow', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await pumpApp(tester);
+    tester.view.physicalSize = const Size(640, 1136);
+    tester.view.devicePixelRatio = 2;
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    for (final tab in ['Explore', 'Chats', 'My Page', 'Home']) {
+      await tester.tap(find.text(tab).last);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: tab);
+    }
+    // Keep the card clear of the bottom navigation bar before tapping.
+    await tester.scrollUntilVisible(
+      find.text('Canon EOS Camera'),
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Canon EOS Camera'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    await tester.tap(find.text('Request to Borrow'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
   });
 }

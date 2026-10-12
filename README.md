@@ -158,3 +158,10 @@ Presentation walkthrough: [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md).
 - **Resilient networking:** database requests time out after 8 s (max 2 retries) so a dead
   connection shows "No connection – Try again" instead of an endless spinner; live updates
   (Supabase Realtime) refresh screens when the other student acts.
+- **Visual design:** warm cream background (`#FFF9F4`), white rounded cards, pastel-orange
+  (`#F6A76F`) fills with navy (`#17223B`) labels, dark orange (`#A94F18`) for orange text and
+  prices, soft green for verified/available states; Manrope font bundled in `assets/fonts`
+  (SIL OFL). All text colour pairs meet WCAG AA and are checked by
+  `test/core/theme_contrast_test.dart`; pastel orange is never used for text on light
+  backgrounds. Icons and splash screens (navy tile, pastel-orange handshake) are generated
+  for Android (legacy, adaptive, monochrome), iOS and web.

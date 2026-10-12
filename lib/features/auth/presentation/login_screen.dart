@@ -51,6 +51,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    // Close the keyboard so it does not stay open on the next screen.
+    FocusScope.of(context).unfocus();
     setState(() {
       _loading = true;
       _error = null;
@@ -97,7 +99,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const AppLogo(),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 28),
+                    Text(
+                      'Welcome back',
+                      textAlign: TextAlign.center,
+                      style: Theme.of(context).textTheme.headlineMedium,
+                    ),
+                    const SizedBox(height: 8),
                     const Text(
                       'Borrow what you need. Lend what you have.\nShare within your campus.',
                       textAlign: TextAlign.center,
@@ -180,7 +188,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                               dimension: 22,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2.5,
-                                color: Colors.white,
+                                color: AppColors.navy,
                               ),
                             )
                           : const Text('Log in'),

@@ -237,7 +237,7 @@ class _ReportProblemScreenState extends ConsumerState<ReportProblemScreen> {
                       dimension: 22,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: Colors.white,
+                        color: AppColors.navy,
                       ),
                     )
                   : const Text('Send report'),

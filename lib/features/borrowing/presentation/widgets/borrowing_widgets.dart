@@ -19,30 +19,77 @@ class StatusChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final overdue = borrowing.isOverdue(kstToday());
-    final (label, color) = overdue
-        ? ('Overdue', AppColors.danger)
+    // (label, icon, background, foreground) – every pair is WCAG AA.
+    final (label, icon, bg, fg) = overdue
+        ? ('Overdue', Icons.error_rounded, AppColors.danger, Colors.white)
         : switch (borrowing.status) {
-            BorrowingStatus.pending => ('Pending', AppColors.warning),
-            BorrowingStatus.approved => ('Approved', AppColors.primary),
-            BorrowingStatus.borrowed => ('Borrowed', AppColors.forest),
-            BorrowingStatus.returned => ('Returned', AppColors.success),
-            BorrowingStatus.completed => ('Completed', AppColors.success),
-            BorrowingStatus.declined => ('Declined', AppColors.textSecondary),
-            BorrowingStatus.cancelled => ('Cancelled', AppColors.textSecondary),
+            BorrowingStatus.pending => (
+              'Pending',
+              Icons.hourglass_top_rounded,
+              AppColors.primaryTint,
+              AppColors.primaryInk,
+            ),
+            BorrowingStatus.approved => (
+              'Approved',
+              Icons.check_circle_rounded,
+              AppColors.primary,
+              AppColors.onPrimary,
+            ),
+            BorrowingStatus.borrowed => (
+              'Borrowed',
+              Icons.swap_horiz_rounded,
+              AppColors.navy,
+              Colors.white,
+            ),
+            BorrowingStatus.returned => (
+              'Returned',
+              Icons.assignment_return_rounded,
+              AppColors.successTint,
+              AppColors.success,
+            ),
+            BorrowingStatus.completed => (
+              'Completed',
+              Icons.done_all_rounded,
+              AppColors.successTint,
+              AppColors.success,
+            ),
+            BorrowingStatus.declined => (
+              'Declined',
+              Icons.block_rounded,
+              AppColors.surfaceGrey,
+              AppColors.textSecondary,
+            ),
+            BorrowingStatus.cancelled => (
+              'Cancelled',
+              Icons.cancel_rounded,
+              AppColors.surfaceGrey,
+              AppColors.textSecondary,
+            ),
           };
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      padding: const EdgeInsets.fromLTRB(7, 4, 10, 4),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
+        color: bg,
+        borderRadius: BorderRadius.circular(999),
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontWeight: FontWeight.w700,
-          fontSize: 12,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: fg),
+          const SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: fg,
+                fontWeight: FontWeight.w800,
+                fontSize: 12,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -68,85 +115,93 @@ class BorrowingCard extends StatelessWidget {
     final other = b.otherParty(userId);
     final needsAction = b.needsActionFrom(userId);
 
-    return InkWell(
-      onTap: () => context.push('/borrowings/${b.id}'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Column(
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: SizedBox.square(
-                    dimension: 72,
-                    child: ItemImage(
-                      path: b.item.coverPath,
-                      categorySlug: b.item.categorySlug,
-                      iconSize: 26,
+    return Material(
+      color: AppColors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(22),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push('/borrowings/${b.id}'),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(16),
+                    child: SizedBox.square(
+                      dimension: 84,
+                      child: ItemImage(
+                        path: b.item.coverPath,
+                        categorySlug: b.item.categorySlug,
+                        iconSize: 26,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        runSpacing: 4,
-                        children: [
-                          StatusChip(borrowing: b),
-                          if (needsAction) ...[
-                            const SizedBox(width: 6),
-                            const Text(
-                              '● Action needed',
-                              style: TextStyle(
-                                color: AppColors.danger,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w600,
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          runSpacing: 4,
+                          children: [
+                            StatusChip(borrowing: b),
+                            if (needsAction) ...[
+                              const SizedBox(width: 6),
+                              const Text(
+                                '● Action needed',
+                                style: TextStyle(
+                                  color: AppColors.danger,
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
-                            ),
+                            ],
                           ],
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        b.item.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 15,
                         ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        '${formatDateRange(b.startDate, b.endDate)} · ${b.days} ${b.days == 1 ? 'day' : 'days'}',
-                        style: const TextStyle(fontSize: 13),
-                      ),
-                      Text(
-                        '${lender ? 'Borrower' : 'Lender'}: ${other.fullName}',
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 13,
+                        const SizedBox(height: 4),
+                        Text(
+                          b.item.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15.5,
+                          ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 2),
+                        Text(
+                          '${formatDateRange(b.startDate, b.endDate)} · ${b.days} ${b.days == 1 ? 'day' : 'days'}',
+                          style: const TextStyle(fontSize: 13),
+                        ),
+                        Text(
+                          '${lender ? 'Borrower' : 'Lender'}: ${other.fullName}',
+                          style: const TextStyle(
+                            color: AppColors.textSecondary,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                ),
-                Text(
-                  b.isFree ? 'FREE' : formatWon(b.feeTotal),
-                  style: TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: b.isFree ? AppColors.free : AppColors.text,
+                  Text(
+                    b.isFree ? 'FREE' : formatWon(b.feeTotal),
+                    style: TextStyle(
+                      fontWeight: FontWeight.w700,
+                      color: b.isFree ? AppColors.free : AppColors.primaryInk,
+                    ),
                   ),
-                ),
-              ],
-            ),
-            ?footer,
-          ],
+                ],
+              ),
+              ?footer,
+            ],
+          ),
         ),
       ),
     );

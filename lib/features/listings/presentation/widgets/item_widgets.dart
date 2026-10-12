@@ -33,7 +33,7 @@ class ItemImage extends ConsumerWidget {
         child: Icon(
           iconForCategory(categorySlug),
           size: iconSize,
-          color: AppColors.primary.withValues(alpha: 0.6),
+          color: AppColors.primaryInk.withValues(alpha: 0.45),
         ),
       ),
     );
@@ -47,7 +47,7 @@ class ItemImage extends ConsumerWidget {
   }
 }
 
-/// "₩5,000 / day" or a green FREE label.
+/// "₩5,000 / day" in orange, or a green FREE label.
 class PriceLabel extends StatelessWidget {
   const PriceLabel({super.key, required this.pricePerDay, this.large = false});
 
@@ -56,32 +56,16 @@ class PriceLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (pricePerDay == 0) {
-      return Container(
-        padding: EdgeInsets.symmetric(horizontal: large ? 10 : 8, vertical: 2),
-        decoration: BoxDecoration(
-          color: AppColors.free.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(6),
-        ),
-        child: Text(
-          'FREE',
-          style: TextStyle(
-            color: AppColors.free,
-            fontWeight: FontWeight.w800,
-            fontSize: large ? 16 : 13,
-          ),
-        ),
-      );
-    }
+    if (pricePerDay == 0) return FreeBadge(large: large);
     return Text.rich(
       TextSpan(
         children: [
           TextSpan(
             text: formatWon(pricePerDay),
             style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: large ? 20 : 15,
-              color: AppColors.text,
+              fontWeight: FontWeight.w700,
+              fontSize: large ? 22 : 15,
+              color: AppColors.primaryInk,
             ),
           ),
           TextSpan(
@@ -97,23 +81,59 @@ class PriceLabel extends StatelessWidget {
   }
 }
 
+class FreeBadge extends StatelessWidget {
+  const FreeBadge({super.key, this.large = false});
+
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.symmetric(
+      horizontal: large ? 12 : 9,
+      vertical: large ? 4 : 3,
+    ),
+    decoration: BoxDecoration(
+      color: AppColors.successTint,
+      borderRadius: BorderRadius.circular(999),
+    ),
+    child: Text(
+      'FREE',
+      style: TextStyle(
+        color: AppColors.success,
+        fontWeight: FontWeight.w800,
+        fontSize: large ? 15 : 12,
+        letterSpacing: 0.4,
+      ),
+    ),
+  );
+}
+
+/// Heart toggle. [onPhoto] draws a white circle so it stays visible on images.
 class FavoriteButton extends ConsumerWidget {
-  const FavoriteButton({super.key, required this.itemId, this.size = 22});
+  const FavoriteButton({
+    super.key,
+    required this.itemId,
+    this.size = 22,
+    this.onPhoto = false,
+  });
 
   final String itemId;
   final double size;
+  final bool onPhoto;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final saved =
         ref.watch(favoriteIdsProvider).value?.contains(itemId) ?? false;
-    return IconButton(
+    final button = IconButton(
       tooltip: saved ? 'Remove from favorites' : 'Save to favorites',
       visualDensity: VisualDensity.compact,
       icon: Icon(
         saved ? Icons.favorite_rounded : Icons.favorite_border_rounded,
         size: size,
-        color: saved ? AppColors.danger : AppColors.textSecondary,
+        color: saved
+            ? AppColors.danger
+            : (onPhoto ? AppColors.navy : AppColors.textSecondary),
       ),
       onPressed: () async {
         try {
@@ -123,10 +143,196 @@ class FavoriteButton extends ConsumerWidget {
         }
       },
     );
+    if (!onPhoto) return button;
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        boxShadow: AppTheme.softShadow,
+      ),
+      child: button,
+    );
   }
 }
 
-/// Listing row used in Home, Explore, Favorites and My Listings.
+class _AvailabilityLine extends StatelessWidget {
+  const _AvailabilityLine({required this.text, required this.available});
+
+  final String text;
+  final bool available;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Container(
+        width: 7,
+        height: 7,
+        decoration: BoxDecoration(
+          color: available ? AppColors.success : AppColors.textSecondary,
+          shape: BoxShape.circle,
+        ),
+      ),
+      const SizedBox(width: 6),
+      Flexible(
+        child: Text(
+          text,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            color: available ? AppColors.success : AppColors.textSecondary,
+          ),
+        ),
+      ),
+    ],
+  );
+}
+
+/// Large-photo card for the Home and Explore grids.
+class ItemCard extends StatelessWidget {
+  const ItemCard({super.key, required this.item});
+
+  final Item item;
+
+  @override
+  Widget build(BuildContext context) {
+    final availability = item.availabilityLabel(kstToday());
+    return Semantics(
+      button: true,
+      label:
+          '${item.title}, ${item.isFree ? 'free' : '${formatWon(item.pricePerDay)} per day'}, $availability',
+      excludeSemantics: false,
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(22),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push('/items/${item.id}'),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // The photo takes all space the text leaves, so cards never overflow.
+              Expanded(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 6, 6, 0),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(18),
+                        child: ItemImage(
+                          path: item.coverPath,
+                          categorySlug: item.category.slug,
+                          iconSize: 44,
+                        ),
+                      ),
+                    ),
+                    Positioned(
+                      right: 12,
+                      top: 12,
+                      child: FavoriteButton(
+                        itemId: item.id,
+                        size: 20,
+                        onPhoto: true,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      item.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
+                        height: 1.3,
+                        color: AppColors.navy,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    PriceLabel(pricePerDay: item.pricePerDay),
+                    const SizedBox(height: 6),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.location_on_outlined,
+                          size: 14,
+                          color: AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: 3),
+                        Expanded(
+                          child: Text(
+                            item.pickupArea,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 6),
+                    _AvailabilityLine(
+                      text: availability,
+                      available: availability == 'Available today',
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Responsive grid of [ItemCard]s (2 columns on phones, more on wide screens).
+class ItemGrid extends StatelessWidget {
+  const ItemGrid({super.key, required this.items});
+
+  final List<Item> items;
+
+  @override
+  Widget build(BuildContext context) {
+    return SliverLayoutBuilder(
+      builder: (context, constraints) {
+        final width = constraints.crossAxisExtent;
+        final columns = width >= 900 ? 4 : (width >= 600 ? 3 : 2);
+        // Card height = image (≈ width) + text block; scale with text size.
+        final cardWidth = (width - 32 - (columns - 1) * 12) / columns;
+        final textScale = MediaQuery.textScalerOf(context).scale(1);
+        final height = cardWidth * 1.08 + 136 * textScale;
+        return SliverPadding(
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          sliver: SliverGrid(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              mainAxisExtent: height,
+            ),
+            delegate: SliverChildBuilderDelegate(
+              (_, i) => ItemCard(item: items[i]),
+              childCount: items.length,
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// Listing row used in Favorites and My Listings.
 class ItemTile extends StatelessWidget {
   const ItemTile({
     super.key,
@@ -141,85 +347,72 @@ class ItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final today = kstToday();
-    final availability = item.availabilityLabel(today);
-    final availableNow = availability == 'Available today';
-
-    return InkWell(
-      onTap: () => context.push('/items/${item.id}'),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox.square(
-                dimension: 112,
-                child: ItemImage(
-                  path: item.coverPath,
-                  categorySlug: item.category.slug,
+    final availability = trailingStatus ?? item.availabilityLabel(kstToday());
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(22),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => context.push('/items/${item.id}'),
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: SizedBox.square(
+                    dimension: 108,
+                    child: ItemImage(
+                      path: item.coverPath,
+                      categorySlug: item.category.slug,
+                    ),
+                  ),
                 ),
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    item.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                      height: 1.3,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    '${item.pickupArea} · ${timeAgo(item.createdAt)}',
-                    style: const TextStyle(
-                      fontSize: 13,
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  PriceLabel(pricePerDay: item.pricePerDay),
-                  const SizedBox(height: 6),
-                  Row(
-                    children: [
-                      Icon(
-                        availableNow
-                            ? Icons.check_circle_rounded
-                            : Icons.schedule_rounded,
-                        size: 14,
-                        color: availableNow
-                            ? AppColors.success
-                            : AppColors.textSecondary,
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          trailingStatus ?? availability,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          item.title,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w500,
-                            color: availableNow
-                                ? AppColors.success
-                                : AppColors.textSecondary,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w700,
+                            height: 1.3,
                           ),
                         ),
-                      ),
-                    ],
+                        const SizedBox(height: 4),
+                        Text(
+                          '${item.pickupArea} · ${timeAgo(item.createdAt)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        PriceLabel(pricePerDay: item.pricePerDay),
+                        const SizedBox(height: 8),
+                        _AvailabilityLine(
+                          text: availability,
+                          available: availability == 'Available today',
+                        ),
+                      ],
+                    ),
                   ),
-                ],
-              ),
+                ),
+                if (showFavorite) FavoriteButton(itemId: item.id),
+              ],
             ),
-            if (showFavorite) FavoriteButton(itemId: item.id),
-          ],
+          ),
         ),
       ),
     );
@@ -244,16 +437,20 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(32, 64, 32, 32),
+      padding: const EdgeInsets.fromLTRB(32, 56, 32, 32),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            icon,
-            size: 52,
-            color: AppColors.textSecondary.withValues(alpha: 0.6),
+          Container(
+            width: 96,
+            height: 96,
+            decoration: const BoxDecoration(
+              color: AppColors.primaryTint,
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, size: 44, color: AppColors.primaryInk),
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 18),
           Text(
             title,
             style: Theme.of(context).textTheme.titleMedium,
@@ -267,7 +464,7 @@ class EmptyState extends StatelessWidget {
               style: const TextStyle(color: AppColors.textSecondary),
             ),
           ],
-          if (action != null) ...[const SizedBox(height: 16), action!],
+          if (action != null) ...[const SizedBox(height: 18), action!],
         ],
       ),
     );

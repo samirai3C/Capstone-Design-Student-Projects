@@ -246,6 +246,11 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
                 rangeSelectionMode: RangeSelectionMode.toggledOn,
                 availableCalendarFormats: const {CalendarFormat.month: 'Month'},
                 startingDayOfWeek: StartingDayOfWeek.monday,
+                // Grow rows with the text size so labels are never clipped.
+                daysOfWeekHeight:
+                    18 * MediaQuery.textScalerOf(context).scale(1),
+                rowHeight: (40 * MediaQuery.textScalerOf(context).scale(1))
+                    .clamp(52.0, 90.0),
                 enabledDayPredicate: (d) =>
                     item.isDayAvailable(dateOnly(d), _today),
                 onRangeSelected: _onRangeSelected,
@@ -256,7 +261,7 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
                 ),
                 calendarStyle: CalendarStyle(
                   todayDecoration: BoxDecoration(
-                    border: Border.all(color: AppColors.primary),
+                    border: Border.all(color: AppColors.primaryInk, width: 1.5),
                     shape: BoxShape.circle,
                   ),
                   todayTextStyle: const TextStyle(color: AppColors.text),
@@ -267,6 +272,14 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
                   rangeEndDecoration: const BoxDecoration(
                     color: AppColors.primary,
                     shape: BoxShape.circle,
+                  ),
+                  rangeStartTextStyle: const TextStyle(
+                    color: AppColors.onPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                  rangeEndTextStyle: const TextStyle(
+                    color: AppColors.onPrimary,
+                    fontWeight: FontWeight.w700,
                   ),
                   rangeHighlightColor: AppColors.primary.withValues(
                     alpha: 0.18,
@@ -415,7 +428,7 @@ class _RequestFormState extends ConsumerState<_RequestForm> {
                       dimension: 22,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.5,
-                        color: Colors.white,
+                        color: AppColors.navy,
                       ),
                     )
                   : Text(

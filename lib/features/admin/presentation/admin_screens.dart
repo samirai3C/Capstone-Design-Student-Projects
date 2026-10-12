@@ -8,6 +8,7 @@ import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/common.dart';
 import '../../../shared/providers/supabase_provider.dart';
 import '../../auth/providers/auth_providers.dart';
+import '../../listings/presentation/widgets/item_widgets.dart';
 import '../../listings/providers/items_providers.dart';
 import '../../reports/data/reports_repository.dart';
 import '../../reports/providers/reports_providers.dart';
@@ -91,19 +92,24 @@ class AdminHomeScreen extends ConsumerWidget {
         ?.where((r) => r.isOpen)
         .length;
 
-    Widget tile(IconData icon, String title, String route, [int? count]) =>
-        ListTile(
-          leading: Icon(icon),
-          title: Text(title),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if ((count ?? 0) > 0) Badge(label: Text('$count')),
-              const Icon(Icons.chevron_right_rounded),
-            ],
-          ),
-          onTap: () => context.push(route),
-        );
+    Widget tile(
+      IconData icon,
+      String title,
+      String route, [
+      int? count,
+    ]) => ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 2),
+      leading: IconTile(icon),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if ((count ?? 0) > 0) Badge(label: Text('$count')),
+          const Icon(Icons.chevron_right_rounded),
+        ],
+      ),
+      onTap: () => context.push(route),
+    );
 
     return _AdminOnly(
       title: 'Admin tools',
@@ -113,23 +119,119 @@ class AdminHomeScreen extends ConsumerWidget {
           ref.invalidate(adminReportsProvider);
         },
         child: ListView(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
-            tile(
-              Icons.how_to_reg_outlined,
-              'Verification requests',
-              '/admin/verifications',
-              pendingVerifications,
+            _AdminSummary(
+              pendingVerifications: pendingVerifications,
+              openReports: openReports,
             ),
-            tile(
-              Icons.flag_outlined,
-              'Reports & problems',
-              '/admin/reports',
-              openReports,
+            const SizedBox(height: 16),
+            CardGroup(
+              children: [
+                tile(
+                  Icons.how_to_reg_outlined,
+                  'Verification requests',
+                  '/admin/verifications',
+                  pendingVerifications,
+                ),
+                tile(
+                  Icons.flag_outlined,
+                  'Reports & problems',
+                  '/admin/reports',
+                  openReports,
+                ),
+                tile(
+                  Icons.school_outlined,
+                  'Universities',
+                  '/admin/universities',
+                ),
+                tile(Icons.manage_accounts_outlined, 'Users', '/admin/users'),
+              ],
             ),
-            tile(Icons.school_outlined, 'Universities', '/admin/universities'),
-            tile(Icons.manage_accounts_outlined, 'Users', '/admin/users'),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Navy summary card with the real number of items waiting for an admin.
+class _AdminSummary extends StatelessWidget {
+  const _AdminSummary({this.pendingVerifications, this.openReports});
+
+  final int? pendingVerifications;
+  final int? openReports;
+
+  @override
+  Widget build(BuildContext context) {
+    Widget stat(String label, int? value) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              value == null ? '–' : '$value',
+              style: const TextStyle(
+                color: AppColors.primary, // 8.0:1 on navy
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            Text(
+              label,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.navy,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(
+                Icons.admin_panel_settings_rounded,
+                color: AppColors.primary,
+              ),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Waiting for review',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              stat('Verifications', pendingVerifications),
+              const SizedBox(width: 10),
+              stat('Open reports', openReports),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -174,14 +276,11 @@ class _AdminReportsScreenState extends ConsumerState<AdminReportsScreen> {
             child: list.isEmpty
                 ? ListView(
                     children: const [
-                      SizedBox(height: 160),
-                      Icon(
-                        Icons.task_alt_rounded,
-                        size: 48,
-                        color: AppColors.success,
+                      EmptyState(
+                        icon: Icons.task_alt_rounded,
+                        title: 'No open reports',
+                        message: 'Problems reported by students appear here.',
                       ),
-                      SizedBox(height: 12),
-                      Center(child: Text('No open reports')),
                     ],
                   )
                 : ListView.separated(
@@ -487,52 +586,57 @@ class AdminUniversitiesScreen extends ConsumerWidget {
           onRetry: () => ref.invalidate(adminUniversitiesProvider),
         ),
         data: (unis) => ListView(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
           children: [
             const Padding(
-              padding: EdgeInsets.all(16),
+              padding: EdgeInsets.fromLTRB(4, 8, 4, 16),
               child: Text(
                 'If an email domain is set, students who confirm an email at that domain are verified automatically. '
                 'Otherwise they are verified by admin review.',
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
               ),
             ),
-            for (final u in unis)
-              SwitchListTile(
-                title: Text(u.name),
-                subtitle: Text(
-                  u.emailDomain == null
-                      ? 'Admin review only · tap to set email domain'
-                      : 'Email domain: ${u.emailDomain}',
-                ),
-                value: u.isActive,
-                onChanged: (v) => _run(
-                  context,
-                  ref,
-                  () => repo.updateUniversity(u.id, isActive: v),
-                ),
-                secondary: IconButton(
-                  tooltip: 'Edit email domain',
-                  icon: const Icon(Icons.edit_outlined),
-                  onPressed: () async {
-                    final d = await _askText(
-                      context,
-                      title: 'Email domain',
-                      hint: 'Leave empty for admin review only',
-                      initial: u.emailDomain,
-                    );
-                    if (d == null || !context.mounted) return;
-                    await _run(
+            CardGroup(
+              children: [
+                for (final u in unis)
+                  SwitchListTile(
+                    title: Text(u.name),
+                    subtitle: Text(
+                      u.emailDomain == null
+                          ? 'Admin review only · tap to set email domain'
+                          : 'Email domain: ${u.emailDomain}',
+                    ),
+                    value: u.isActive,
+                    onChanged: (v) => _run(
                       context,
                       ref,
-                      () => repo.updateUniversity(
-                        u.id,
-                        emailDomain: d.trim().isEmpty ? null : d,
-                        clearDomain: d.trim().isEmpty,
-                      ),
-                    );
-                  },
-                ),
-              ),
+                      () => repo.updateUniversity(u.id, isActive: v),
+                    ),
+                    secondary: IconButton(
+                      tooltip: 'Edit email domain',
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: () async {
+                        final d = await _askText(
+                          context,
+                          title: 'Email domain',
+                          hint: 'Leave empty for admin review only',
+                          initial: u.emailDomain,
+                        );
+                        if (d == null || !context.mounted) return;
+                        await _run(
+                          context,
+                          ref,
+                          () => repo.updateUniversity(
+                            u.id,
+                            emailDomain: d.trim().isEmpty ? null : d,
+                            clearDomain: d.trim().isEmpty,
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
           ],
         ),
       ),
@@ -588,37 +692,61 @@ class AdminUsersScreen extends ConsumerWidget {
                 onRetry: () => ref.invalidate(adminUsersProvider),
               ),
               data: (list) => ListView(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                 children: [
-                  for (final u in list)
-                    SwitchListTile(
-                      title: Text(u.fullName + (u.isAdmin ? ' (admin)' : '')),
-                      subtitle: Text(
-                        '${u.status}${u.isRestricted ? ' · RESTRICTED' : ''}',
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(4, 0, 4, 12),
+                    child: Text(
+                      'Switch on to restrict a user. Their listings are paused '
+                      'until you switch it off again.',
+                      style: TextStyle(
+                        color: AppColors.textSecondary,
+                        fontSize: 13,
                       ),
-                      value: u.isRestricted,
-                      activeThumbColor: AppColors.danger,
-                      onChanged: u.id == myId
-                          ? null
-                          : (v) async {
-                              try {
-                                await ref
-                                    .read(adminRepositoryProvider)
-                                    .setRestricted(u.id, v);
-                                ref.invalidate(adminUsersProvider);
-                                if (context.mounted) {
-                                  showSnack(
-                                    context,
-                                    v
-                                        ? '${u.fullName} restricted; listings paused.'
-                                        : '${u.fullName} unrestricted.',
-                                  );
-                                }
-                              } catch (e) {
-                                if (context.mounted) {
-                                  showSnack(context, friendlyError(e));
-                                }
-                              }
-                            },
+                    ),
+                  ),
+                  if (list.isEmpty)
+                    const EmptyState(
+                      icon: Icons.person_search_rounded,
+                      title: 'No users found',
+                    )
+                  else
+                    CardGroup(
+                      children: [
+                        for (final u in list)
+                          SwitchListTile(
+                            title: Text(
+                              u.fullName + (u.isAdmin ? ' (admin)' : ''),
+                            ),
+                            subtitle: Text(
+                              '${u.status}${u.isRestricted ? ' · RESTRICTED' : ''}',
+                            ),
+                            value: u.isRestricted,
+                            activeTrackColor: AppColors.danger,
+                            onChanged: u.id == myId
+                                ? null
+                                : (v) async {
+                                    try {
+                                      await ref
+                                          .read(adminRepositoryProvider)
+                                          .setRestricted(u.id, v);
+                                      ref.invalidate(adminUsersProvider);
+                                      if (context.mounted) {
+                                        showSnack(
+                                          context,
+                                          v
+                                              ? '${u.fullName} restricted; listings paused.'
+                                              : '${u.fullName} unrestricted.',
+                                        );
+                                      }
+                                    } catch (e) {
+                                      if (context.mounted) {
+                                        showSnack(context, friendlyError(e));
+                                      }
+                                    }
+                                  },
+                          ),
+                      ],
                     ),
                 ],
               ),

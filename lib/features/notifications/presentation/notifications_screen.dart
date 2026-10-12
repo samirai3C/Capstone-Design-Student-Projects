@@ -106,27 +106,41 @@ class NotificationsScreen extends ConsumerWidget {
               ? ListView(
                   children: const [
                     EmptyState(
-                      icon: Icons.notifications_off_outlined,
+                      icon: Icons.notifications_none_rounded,
                       title: 'No notifications yet',
                     ),
                   ],
                 )
               : ListView.separated(
+                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   itemCount: items.length,
-                  separatorBuilder: (_, _) => const Divider(height: 1),
+                  separatorBuilder: (_, _) => const SizedBox(height: 10),
                   itemBuilder: (_, i) {
                     final n = items[i];
+                    // Unread: pale-orange card, bold title and a dot.
                     return Material(
                       color: n.isRead
-                          ? Colors.white
-                          : AppColors.primary.withValues(alpha: 0.06),
+                          ? AppColors.surface
+                          : AppColors.primaryTint,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(22),
+                        side: BorderSide(
+                          color: n.isRead
+                              ? AppColors.border
+                              : AppColors.primary,
+                        ),
+                      ),
+                      clipBehavior: Clip.antiAlias,
                       child: ListTile(
+                        contentPadding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
                         onTap: () => _open(context, ref, n),
                         leading: CircleAvatar(
-                          backgroundColor: AppColors.surfaceGrey,
+                          backgroundColor: n.isRead
+                              ? AppColors.primaryTint
+                              : AppColors.surface,
                           child: Icon(
                             _icon(n.type),
-                            color: AppColors.text,
+                            color: AppColors.primaryInk,
                             size: 22,
                           ),
                         ),
@@ -135,7 +149,7 @@ class NotificationsScreen extends ConsumerWidget {
                           style: TextStyle(
                             fontWeight: n.isRead
                                 ? FontWeight.w500
-                                : FontWeight.w700,
+                                : FontWeight.w800,
                           ),
                         ),
                         subtitle: Text('${n.body}\n${timeAgo(n.createdAt)}'),
@@ -145,7 +159,7 @@ class NotificationsScreen extends ConsumerWidget {
                             : const Icon(
                                 Icons.circle,
                                 size: 10,
-                                color: AppColors.primary,
+                                color: AppColors.primaryInk,
                               ),
                       ),
                     );

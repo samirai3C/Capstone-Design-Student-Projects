@@ -606,7 +606,7 @@ class _ListingFormState extends ConsumerState<_ListingForm> {
                         dimension: 22,
                         child: CircularProgressIndicator(
                           strokeWidth: 2.5,
-                          color: Colors.white,
+                          color: AppColors.navy,
                         ),
                       )
                     : Text(_e == null ? 'Publish Listing' : 'Save changes'),

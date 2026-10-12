@@ -75,58 +75,67 @@ class _DetailBody extends ConsumerWidget {
     final today = kstToday();
 
     return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
-        // Item
-        InkWell(
-          onTap: () => context.push('/items/${b.item.id}'),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: SizedBox.square(
-                    dimension: 64,
-                    child: ItemImage(
-                      path: b.item.coverPath,
-                      categorySlug: b.item.categorySlug,
-                      iconSize: 24,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+        // Item + progress
+        _Card(
+          padding: EdgeInsets.zero,
+          child: Column(
+            children: [
+              InkWell(
+                onTap: () => context.push('/items/${b.item.id}'),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
                     children: [
-                      StatusChip(borrowing: b),
-                      const SizedBox(height: 4),
-                      Text(
-                        b.item.title,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w600,
-                          fontSize: 16,
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: SizedBox.square(
+                          dimension: 72,
+                          child: ItemImage(
+                            path: b.item.coverPath,
+                            categorySlug: b.item.categorySlug,
+                            iconSize: 24,
+                          ),
                         ),
                       ),
-                      Text(
-                        lender ? 'You are lending' : 'You are borrowing',
-                        style: const TextStyle(
-                          color: AppColors.textSecondary,
-                          fontSize: 13,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            StatusChip(borrowing: b),
+                            const SizedBox(height: 6),
+                            Text(
+                              b.item.title,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w800,
+                                fontSize: 16.5,
+                              ),
+                            ),
+                            Text(
+                              lender ? 'You are lending' : 'You are borrowing',
+                              style: const TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 13,
+                              ),
+                            ),
+                          ],
                         ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: AppColors.textSecondary,
                       ),
                     ],
                   ),
                 ),
-                const Icon(
-                  Icons.chevron_right_rounded,
-                  color: AppColors.textSecondary,
-                ),
-              ],
-            ),
+              ),
+              _Timeline(b: b),
+            ],
           ),
         ),
+        const SizedBox(height: 12),
         if (b.isOverdue(today))
           _Notice(
             color: AppColors.danger,
@@ -135,33 +144,32 @@ class _DetailBody extends ConsumerWidget {
                 'Return date was ${formatShortDate(b.endDate)}. '
                 '${lender ? 'Contact the borrower.' : 'Please return the item as soon as possible.'}',
           ),
-        _Timeline(b: b),
-        const Divider(),
-
         // Other student
-        ListTile(
-          onTap: () => context.push('/users/${other.id}'),
-          leading: UserAvatar(name: other.fullName, url: other.avatarUrl),
-          title: Row(
-            children: [
-              Flexible(
-                child: Text(other.fullName, overflow: TextOverflow.ellipsis),
-              ),
-              if (other.isVerified) ...[
-                const SizedBox(width: 4),
-                const VerifiedBadge(compact: true),
+        _Card(
+          padding: const EdgeInsets.symmetric(vertical: 4),
+          child: ListTile(
+            onTap: () => context.push('/users/${other.id}'),
+            leading: UserAvatar(name: other.fullName, url: other.avatarUrl),
+            title: Row(
+              children: [
+                Flexible(
+                  child: Text(other.fullName, overflow: TextOverflow.ellipsis),
+                ),
+                if (other.isVerified) ...[
+                  const SizedBox(width: 4),
+                  const VerifiedBadge(compact: true),
+                ],
               ],
-            ],
-          ),
-          subtitle: Text(lender ? 'Borrower' : 'Lender'),
-          trailing: OutlinedButton.icon(
-            style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
-            onPressed: () => _openChat(context, ref),
-            icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
-            label: const Text('Chat'),
+            ),
+            subtitle: Text(lender ? 'Borrower' : 'Lender'),
+            trailing: OutlinedButton.icon(
+              style: OutlinedButton.styleFrom(minimumSize: const Size(0, 40)),
+              onPressed: () => _openChat(context, ref),
+              icon: const Icon(Icons.chat_bubble_outline_rounded, size: 18),
+              label: const Text('Chat'),
+            ),
           ),
         ),
-        const Divider(),
 
         // Summary
         _Section(
@@ -283,7 +291,7 @@ class _ActionBar extends ConsumerWidget {
 
     return DecoratedBox(
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border)),
       ),
       child: SafeArea(
@@ -309,17 +317,21 @@ class _ActionBar extends ConsumerWidget {
                       Expanded(
                         child: OutlinedButton(
                           style: OutlinedButton.styleFrom(
-                            minimumSize: const Size.fromHeight(44),
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            minimumSize: const Size.fromHeight(48),
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 6,
+                            ),
                           ),
                           onPressed: () =>
                               runBorrowingAction(context, ref, b, a, lender),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              actionText(a, b, lender).label,
-                              style: const TextStyle(fontSize: 14),
-                            ),
+                          // Wraps to two lines instead of shrinking the text.
+                          child: Text(
+                            actionText(a, b, lender).label,
+                            textAlign: TextAlign.center,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontSize: 14, height: 1.2),
                           ),
                         ),
                       ),
@@ -352,7 +364,7 @@ class _BarFrame extends StatelessWidget {
   @override
   Widget build(BuildContext context) => DecoratedBox(
     decoration: const BoxDecoration(
-      color: Colors.white,
+      color: AppColors.surface,
       border: Border(top: BorderSide(color: AppColors.border)),
     ),
     child: SafeArea(
@@ -427,10 +439,10 @@ class _Timeline extends StatelessWidget {
         ? AppColors.border
         : (label == 'Declined' || label == 'Cancelled')
         ? AppColors.textSecondary
-        : AppColors.primary;
+        : AppColors.primaryInk;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 16),
+      padding: const EdgeInsets.fromLTRB(4, 4, 4, 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -552,26 +564,48 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium),
-        if (subtitle != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 2),
-            child: Text(
-              subtitle!,
-              style: const TextStyle(
-                color: AppColors.textSecondary,
-                fontSize: 12,
+    padding: const EdgeInsets.only(top: 12),
+    child: _Card(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(title, style: Theme.of(context).textTheme.titleMedium),
+          if (subtitle != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Text(
+                subtitle!,
+                style: const TextStyle(
+                  color: AppColors.textSecondary,
+                  fontSize: 12,
+                ),
               ),
             ),
-          ),
-        const SizedBox(height: 8),
-        ...children,
-      ],
+          const SizedBox(height: 8),
+          ...children,
+        ],
+      ),
     ),
+  );
+}
+
+/// White rounded card used for each block of the details screen.
+class _Card extends StatelessWidget {
+  const _Card({required this.child, this.padding = const EdgeInsets.all(16)});
+
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+
+  @override
+  // Material (not a decorated box) so ListTile ripples stay visible.
+  Widget build(BuildContext context) => Material(
+    color: AppColors.surface,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(22),
+      side: const BorderSide(color: AppColors.border),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: Padding(padding: padding, child: child),
   );
 }
 
@@ -617,11 +651,11 @@ class _Notice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-    margin: const EdgeInsets.fromLTRB(16, 0, 16, 12),
-    padding: const EdgeInsets.all(12),
+    margin: const EdgeInsets.only(bottom: 12),
+    padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: color.withValues(alpha: 0.1),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(18),
     ),
     child: Row(
       children: [

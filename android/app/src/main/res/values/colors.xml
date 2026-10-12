@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- BorrowSafe brand colours (see lib/app/theme.dart) -->
-    <color name="ic_launcher_background">#6F8F72</color>
-    <color name="splash_background">#F8F5EE</color>
+    <color name="ic_launcher_background">#17223B</color>
+    <color name="splash_background">#FFF9F4</color>
 </resources>

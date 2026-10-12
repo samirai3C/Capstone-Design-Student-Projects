@@ -85,4 +85,31 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.performed.single, ('b-1', BorrowingAction.confirmHandover));
   });
+
+  testWidgets(
+    'large accessibility text: My Page, My Lending, details and Chats do not overflow',
+    (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 2.0;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpAs(tester, 'owner-1', [
+        testBorrowing(status: BorrowingStatus.approved),
+      ]);
+      await tester.tap(find.text('My Page'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('My Lending'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await tester.tap(find.text('Approved 1'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Canon EOS Camera'));
+      await tester.pumpAndSettle();
+      expect(find.text('Borrowing details'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.drag(find.byType(ListView).last, const Offset(0, -1500));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    },
+  );
 }

@@ -33,7 +33,7 @@ class VerificationBanner extends ConsumerWidget {
           ),
           VerificationStatus.unverified => (
             'Verify your student status to borrow and lend.',
-            AppColors.primary,
+            AppColors.primaryInk,
           ),
         };
     if (info == null) return const SizedBox.shrink();
@@ -93,7 +93,7 @@ Future<bool> ensureVerified(BuildContext context, WidgetRef ref) async {
               const Icon(
                 Icons.shield_outlined,
                 size: 40,
-                color: AppColors.primary,
+                color: AppColors.primaryInk,
               ),
               const SizedBox(height: 12),
               Text(

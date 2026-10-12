@@ -182,27 +182,22 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
                           ),
                         ],
                       )
-                    : ListView.separated(
-                        itemCount: items.length + 1,
-                        separatorBuilder: (_, i) => i == 0
-                            ? const SizedBox.shrink()
-                            : const Divider(indent: 16, endIndent: 16),
-                        itemBuilder: (_, i) => i == 0
-                            ? Padding(
-                                padding: const EdgeInsets.fromLTRB(
-                                  16,
-                                  10,
-                                  16,
-                                  0,
+                    : CustomScrollView(
+                        slivers: [
+                          SliverToBoxAdapter(
+                            child: Padding(
+                              padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+                              child: Text(
+                                '${items.length} ${items.length == 1 ? 'item' : 'items'}',
+                                style: const TextStyle(
+                                  color: AppColors.textSecondary,
+                                  fontWeight: FontWeight.w600,
                                 ),
-                                child: Text(
-                                  '${items.length} ${items.length == 1 ? 'item' : 'items'}',
-                                  style: const TextStyle(
-                                    color: AppColors.textSecondary,
-                                  ),
-                                ),
-                              )
-                            : ItemTile(item: items[i - 1]),
+                              ),
+                            ),
+                          ),
+                          ItemGrid(items: items),
+                        ],
                       ),
               ),
             ),

@@ -216,7 +216,7 @@ class _ItemHeader extends StatelessWidget {
           ),
           Text(
             details.iAmLender ? 'Your item' : 'View item',
-            style: const TextStyle(color: AppColors.primary, fontSize: 13),
+            style: const TextStyle(color: AppColors.primaryInk, fontSize: 13),
           ),
         ],
       ),
@@ -266,7 +266,7 @@ class _Bubble extends StatelessWidget {
                 if (message.readAt != null)
                   const Text(
                     'Read',
-                    style: TextStyle(fontSize: 10, color: AppColors.primary),
+                    style: TextStyle(fontSize: 10, color: AppColors.primaryInk),
                   ),
                 time,
               ],
@@ -280,18 +280,19 @@ class _Bubble extends StatelessWidget {
               ),
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
               decoration: BoxDecoration(
-                color: mine ? AppColors.primary : AppColors.surfaceGrey,
+                color: mine ? AppColors.primary : AppColors.surface,
+                border: mine ? null : Border.all(color: AppColors.border),
                 borderRadius: BorderRadius.only(
-                  topLeft: const Radius.circular(18),
-                  topRight: const Radius.circular(18),
-                  bottomLeft: Radius.circular(mine ? 18 : 4),
-                  bottomRight: Radius.circular(mine ? 4 : 18),
+                  topLeft: const Radius.circular(20),
+                  topRight: const Radius.circular(20),
+                  bottomLeft: Radius.circular(mine ? 20 : 6),
+                  bottomRight: Radius.circular(mine ? 6 : 20),
                 ),
               ),
               child: Text(
                 message.body,
                 style: TextStyle(
-                  color: mine ? Colors.white : AppColors.text,
+                  color: mine ? AppColors.onPrimary : AppColors.text,
                   fontSize: 15,
                   height: 1.35,
                 ),

@@ -18,12 +18,12 @@ class AppLogo extends StatelessWidget {
           width: size,
           height: size,
           decoration: BoxDecoration(
-            color: AppColors.primary,
+            color: AppColors.navy,
             borderRadius: BorderRadius.circular(size * 0.28),
           ),
           child: Icon(
             Icons.handshake_rounded,
-            color: Colors.white,
+            color: AppColors.primary,
             size: size * 0.55,
           ),
         ),
@@ -127,26 +127,38 @@ class VerifiedBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final icon = const Icon(
+    const icon = Icon(
       Icons.verified_rounded,
       size: 16,
-      color: AppColors.primary,
+      color: AppColors.success,
+      semanticLabel: 'Verified student',
     );
     if (compact) return icon;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        icon,
-        const SizedBox(width: 4),
-        const Text(
-          'Verified student',
-          style: TextStyle(
-            color: AppColors.primary,
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
+    return Container(
+      padding: const EdgeInsets.fromLTRB(6, 3, 10, 3),
+      decoration: BoxDecoration(
+        color: AppColors.success.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: const Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.verified_rounded, size: 15, color: AppColors.success),
+          SizedBox(width: 4),
+          Flexible(
+            child: Text(
+              'Verified student',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: AppColors.success,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
@@ -175,7 +187,7 @@ class UserAvatar extends StatelessWidget {
               .join();
     return CircleAvatar(
       radius: radius,
-      backgroundColor: AppColors.primary.withValues(alpha: 0.15),
+      backgroundColor: AppColors.primaryTint,
       foregroundImage: url != null ? NetworkImage(_resolve(url!)) : null,
       child: Text(
         initials,
@@ -193,4 +205,49 @@ void showSnack(BuildContext context, String message) {
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
+}
+
+/// Small rounded pale-orange square holding an icon (menus, settings).
+class IconTile extends StatelessWidget {
+  const IconTile(this.icon, {super.key, this.danger = false});
+
+  final IconData icon;
+  final bool danger;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 38,
+    height: 38,
+    decoration: BoxDecoration(
+      color: danger ? AppColors.dangerTint : AppColors.primaryTint,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Icon(
+      icon,
+      size: 20,
+      color: danger ? AppColors.danger : AppColors.primaryInk,
+    ),
+  );
+}
+
+/// White rounded card grouping list rows, separated by thin dividers.
+class CardGroup extends StatelessWidget {
+  const CardGroup({super.key, required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppColors.surface,
+    borderRadius: BorderRadius.circular(24),
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      children: [
+        for (final (i, c) in children.indexed) ...[
+          if (i > 0) const Divider(indent: 64, endIndent: 16),
+          c,
+        ],
+      ],
+    ),
+  );
 }

@@ -74,14 +74,26 @@ class MainShell extends ConsumerWidget {
               label: 'Explore',
             ),
             NavigationDestination(
+              // Emphasised Lend action: raised orange circle.
               icon: Container(
-                width: 44,
-                height: 32,
+                width: 52,
+                height: 52,
                 decoration: BoxDecoration(
                   color: AppColors.primary,
-                  borderRadius: BorderRadius.circular(12),
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.primary.withValues(alpha: 0.35),
+                      blurRadius: 14,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
                 ),
-                child: const Icon(Icons.add_rounded, color: Colors.white),
+                child: const Icon(
+                  Icons.add_rounded,
+                  color: AppColors.onPrimary,
+                  size: 28,
+                ),
               ),
               label: 'Lend',
             ),
