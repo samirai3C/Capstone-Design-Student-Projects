@@ -192,6 +192,40 @@ insert into public.messages (conversation_id, sender_id, body, created_at, read_
   ('00000000-0000-4000-e000-000000000001', '00000000-0000-4000-b000-00000000000b',
    'Great! Can we meet near the library?', now() - interval '2 hours', null);
 
+-- ---------- Lost & Found (migration 011) ----------
+insert into public.lost_found_posts
+  (id, author_id, university_id, kind, category, title, description, location, happened_on, status, closed_at, created_at)
+values
+  ('00000000-0000-4000-f000-000000000001', '00000000-0000-4000-b000-00000000000b',
+   '00000000-0000-4000-a000-000000000001', 'found', 'electronics', 'Black AirPods Pro case',
+   'Found on a desk on the 3rd floor. I still have it, message me.',
+   'Central Library, 3rd floor', kst_today() - 1, 'open', null, now() - interval '20 hours'),
+  ('00000000-0000-4000-f000-000000000002', '00000000-0000-4000-b000-00000000000a',
+   '00000000-0000-4000-a000-000000000001', 'lost', 'id_card', 'Student ID card (Minjun Kim)',
+   'Blue lanyard attached. Probably dropped it after basketball.',
+   'Gymnasium', kst_today(), 'open', null, now() - interval '3 hours'),
+  ('00000000-0000-4000-f000-000000000003', '00000000-0000-4000-b000-00000000000b',
+   '00000000-0000-4000-a000-000000000001', 'lost', 'clothing', 'Grey Nike hoodie',
+   'Size M, small paint stain on the left sleeve.',
+   'Student Center', kst_today() - 2, 'open', null, now() - interval '2 days'),
+  ('00000000-0000-4000-f000-000000000004', '00000000-0000-4000-b000-00000000000a',
+   '00000000-0000-4000-a000-000000000001', 'found', 'keys', 'Keys with a cartoon keyring',
+   'Two keys on a ring, found on the bench by the bus stop.',
+   'Main Gate', kst_today() - 3, 'open', null, now() - interval '3 days'),
+  ('00000000-0000-4000-f000-000000000005', '00000000-0000-4000-b000-00000000000b',
+   '00000000-0000-4000-a000-000000000001', 'found', 'books', 'Calculus notebook',
+   'Green spiral notebook.', 'Engineering Building', kst_today() - 9, 'resolved',
+   now() - interval '7 days', now() - interval '9 days');
+
+insert into public.lost_found_secrets (post_id, detail) values
+  ('00000000-0000-4000-f000-000000000001', 'Small X-shaped scratch on the lid'),
+  ('00000000-0000-4000-f000-000000000004', 'The keyring has a little bell');
+
+-- Minjun claims the AirPods; Seoyeon (the finder) can accept or reject.
+insert into public.lost_found_claims (post_id, claimant_id, message, created_at) values
+  ('00000000-0000-4000-f000-000000000001', '00000000-0000-4000-b000-00000000000a',
+   'I think these are mine! There is a small X-shaped scratch on the lid.', now() - interval '1 hour');
+
 -- Start everyone with a clean notification list except a few useful ones.
 delete from public.notifications;
 insert into public.notifications (user_id, type, title, body, borrowing_id, item_id) values
@@ -204,3 +238,8 @@ insert into public.notifications (user_id, type, title, body, borrowing_id, item
   ('00000000-0000-4000-b000-00000000000b', 'request_accepted', 'Request accepted!',
    'Your request for Canon EOS 200D Camera was accepted. Arrange pickup in chat.',
    '00000000-0000-4000-d000-000000000001', '00000000-0000-4000-c000-000000000002');
+
+insert into public.notifications (user_id, type, title, body, lost_found_post_id) values
+  ('00000000-0000-4000-b000-00000000000b', 'lost_found_claim', 'New claim',
+   'Minjun Kim says "Black AirPods Pro case" is theirs. Check their description.',
+   '00000000-0000-4000-f000-000000000001');

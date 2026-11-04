@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -40,7 +41,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
   void initState() {
     super.initState();
     _search.text = ref.read(exploreFiltersProvider).query;
-    if (ref.read(exploreFocusRequestProvider) > 0) {
+    // Not on web: focusing a field without a click leaves the browser's own
+    // focus elsewhere, so the user's first click would unfocus it instead.
+    if (!kIsWeb && ref.read(exploreFocusRequestProvider) > 0) {
       WidgetsBinding.instance.addPostFrameCallback(
         (_) => _focus.requestFocus(),
       );
@@ -70,7 +73,9 @@ class _ExploreScreenState extends ConsumerState<ExploreScreen> {
 
   @override
   Widget build(BuildContext context) {
-    ref.listen(exploreFocusRequestProvider, (_, _) => _focus.requestFocus());
+    ref.listen(exploreFocusRequestProvider, (_, _) {
+      if (!kIsWeb) _focus.requestFocus();
+    });
     final filters = ref.watch(exploreFiltersProvider);
     final results = ref.watch(exploreResultsProvider);
 

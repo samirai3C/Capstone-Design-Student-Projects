@@ -45,7 +45,24 @@ await page.screenshot({ path: OUT + 'w1-login.png' });
 // Each attempt re-enters both fields: on a freshly loaded page Flutter may
 // still be attaching its text inputs, and early keystrokes can be lost.
 async function typeInto(index, value) {
-  const input = page.locator('input').nth(index);
+  return typeIntoLocator(page.locator('input').nth(index), value);
+}
+// Clicks a field until the browser really focuses it, then types and checks.
+async function typeIntoField(field, value) {
+  for (let attempt = 0; attempt < 6; attempt++) {
+    await field.click();
+    await page.waitForTimeout(400);
+    const focused = await page.evaluate(() => ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName));
+    if (!focused) continue;
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.press('Backspace');
+    await page.keyboard.type(value, { delay: 40 });
+    await page.waitForTimeout(300);
+    if ((await page.evaluate(() => document.activeElement?.value)) === value) return;
+  }
+  throw new Error(`Could not type "${value}"`);
+}
+async function typeIntoLocator(input, value) {
   for (let attempt = 0; attempt < 5; attempt++) {
     await input.click();
     await page.keyboard.press('ControlOrMeta+a');
@@ -64,10 +81,11 @@ for (let i = 0; i < 6; i++) {
 }
 await page.screenshot({ path: OUT + 'w2-home-desktop.png' });
 
-// Explore search
-await page.getByLabel(/Explore/).first().click();
+// Explore search (opened from the Home search bar)
+await page.getByRole('button', { name: /Search and filters/ }).first().click();
 await page.waitForTimeout(800);
-await page.locator('input').first().fill('camera');
+await page.waitForTimeout(1200);
+await typeIntoField(page.getByLabel('Search items').last(), 'camera');
 await page.waitForTimeout(1500);
 await expectText('1 item');
 
@@ -94,13 +112,56 @@ await page.screenshot({ path: OUT + 'w4-request.png', fullPage: false });
 await page.getByRole('button', { name: 'Send Request' }).click();
 await expectText('Request sent!', 15000);
 await click('OK');
+await page.getByRole('button', { name: 'Back' }).first().click(); // -> Explore
+await page.waitForTimeout(800);
+await page.getByRole('button', { name: 'Back' }).first().click(); // -> Home
+await page.waitForTimeout(800);
+
+// Lost & Found: Seoyeon accepts Minjun's claim on the AirPods she found
+await page.getByLabel(/Lost & Found/).first().click();
+await expectText('Student ID card (Minjun Kim)');
+await page.screenshot({ path: OUT + 'w5a-lost-found-lost.png' });
+await page.getByRole('button', { name: /Found/ }).first().click();
+await expectText('Black AirPods Pro case');
+await page.screenshot({ path: OUT + 'w5b-lost-found-found.png' });
+await click('Black AirPods Pro case');
+await expectText('Small X-shaped scratch on the lid');
+await expectText('I think these are mine!');
+await page.screenshot({ path: OUT + 'w5c-lost-found-claim.png' });
+await page.getByRole('button', { name: 'Accept' }).click();
+await expectText('Your post', 15000);
+await page.screenshot({ path: OUT + 'w5d-lost-found-chat.png' });
+await page.getByRole('button', { name: 'Back' }).first().click(); // -> post
+await page.waitForTimeout(800);
+await expectText('Accepted');
+await page.getByRole('button', { name: 'Back' }).first().click(); // -> Lost & Found
+await page.waitForTimeout(800);
+
+// Post a lost item
+await page.getByRole('button', { name: /Lost/ }).first().click(); // Lost tab
+await page.waitForTimeout(4500); // let the "Claim accepted" message disappear
+await page.getByRole('button', { name: 'Post', exact: true }).first().click();
+await page.waitForTimeout(900);
+await expectText('Post a lost item');
+await page.getByRole('button', { name: /Choose a category/ }).first().click().catch(async () => { await click('Choose a category'); });
+await page.waitForTimeout(500);
+await page.getByRole('menuitem', { name: /Bag/ }).or(page.getByText('Bag', { exact: true })).last().click();
+await page.waitForTimeout(500);
+await typeIntoField(page.getByLabel(/e\.g\. Black AirPods case/), 'Black Herschel backpack');
+await typeIntoField(page.getByLabel(/Central Library, 2nd floor/), 'Gymnasium');
+await page.screenshot({ path: OUT + 'w5e-lost-found-form.png' });
+await page.getByRole('button', { name: 'Post', exact: true }).click();
+await expectText('Your post is live.', 15000);
+await expectText('Black Herschel backpack');
+await page.screenshot({ path: OUT + 'w5f-lost-found-new-post.png' });
 await page.getByRole('button', { name: 'Back' }).first().click();
 await page.waitForTimeout(800);
 
 // Chat
 await page.getByLabel(/Chats/).first().click();
 await expectText('Minjun Kim');
-await click('Canon EOS 200D Camera');
+await page.getByText('Canon EOS 200D Camera').or(page.getByLabel(/Canon EOS 200D Camera/)).filter({ visible: true }).first().click();
+await page.waitForTimeout(900);
 await page.locator('input, textarea').last().fill('Hello from the web app!');
 await page.waitForTimeout(300);
 await page.getByRole('button', { name: 'Send' }).click();

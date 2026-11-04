@@ -82,10 +82,10 @@ void main() {
     );
     await pumpUntil(tester, find.text('Canon EOS 200D Camera'));
 
-    // Explore search
+    // Explore search (opened from the Home search bar)
     await tapAndWait(
       tester,
-      find.text('Explore'),
+      find.text('What would you like to borrow?'),
       find.byKey(const Key('explore-search')),
     );
     await tester.enterText(find.byKey(const Key('explore-search')), 'camera');
@@ -150,6 +150,43 @@ void main() {
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
     await tester.pageBack(); // item details -> Explore
+    await tester.pumpAndSettle();
+    await tester.pageBack(); // Explore -> Home
+    await tester.pumpAndSettle();
+
+    // Lost & Found: Seoyeon found AirPods; Minjun's claim waits for her.
+    await tapAndWait(
+      tester,
+      find.text('Lost & Found'),
+      find.text('Student ID card (Minjun Kim)'),
+    );
+    await tapAndWait(
+      tester,
+      find.text('Found').first,
+      find.text('Black AirPods Pro case'),
+    );
+    await tapAndWait(
+      tester,
+      find.text('Black AirPods Pro case'),
+      find.textContaining(
+        'Small X-shaped scratch on the lid',
+        findRichText: true,
+      ),
+    );
+    await tester.dragUntilVisible(
+      find.widgetWithText(FilledButton, 'Accept'),
+      find.byType(ListView).first,
+      const Offset(0, -200),
+    );
+    await tapAndWait(
+      tester,
+      find.widgetWithText(FilledButton, 'Accept'),
+      find.byKey(const Key('chat-input')),
+    );
+    expect(find.text('Your post'), findsOneWidget);
+    await tester.pageBack(); // chat -> post
+    await tester.pumpAndSettle();
+    await tester.pageBack(); // post -> Lost & Found
     await tester.pumpAndSettle();
 
     // Chat with the lender
