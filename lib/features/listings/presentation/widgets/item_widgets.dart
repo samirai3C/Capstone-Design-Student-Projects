@@ -38,13 +38,41 @@ class ItemImage extends ConsumerWidget {
       ),
     );
     if (path == null) return placeholder;
-    return CachedNetworkImage(
-      imageUrl: ref.watch(itemsRepositoryProvider).publicUrl(path!),
-      fit: BoxFit.cover,
-      placeholder: (_, _) => const ColoredBox(color: AppColors.surfaceGrey),
-      errorWidget: (_, _, _) => placeholder,
+    final url = ref.watch(itemsRepositoryProvider).publicUrl(path!);
+    return LayoutBuilder(
+      builder: (context, constraints) => CachedNetworkImage(
+        imageUrl: url,
+        fit: BoxFit.cover,
+        // Decode at display size, not the full 1600 px upload: full-size
+        // photos in every card exhaust graphics memory, and then all
+        // photos on screen go blank at once.
+        memCacheWidth: decodeWidthFor(
+          constraints,
+          MediaQuery.devicePixelRatioOf(context),
+        ),
+        fadeInDuration: const Duration(milliseconds: 150),
+        placeholder: (_, _) => const ColoredBox(color: AppColors.surfaceGrey),
+        errorWidget: (_, _, _) => placeholder,
+      ),
     );
   }
+
+  /// Pixel width to decode a photo at so it still covers a box of
+  /// [constraints] sharply. Rounded up to 100 px so similar boxes share one
+  /// cache entry; null (no resize) when the box is as big as the upload.
+  @visibleForTesting
+  static int? decodeWidthFor(BoxConstraints constraints, double pixelRatio) {
+    final w = constraints.hasBoundedWidth ? constraints.maxWidth : 0.0;
+    final h = constraints.hasBoundedHeight ? constraints.maxHeight : 0.0;
+    final side = w > h ? w : h;
+    if (side <= 0) return null;
+    // 1.25x headroom so landscape photos still cover square boxes.
+    final px = (side * pixelRatio * 1.25 / 100).ceil() * 100;
+    return px >= maxUploadWidth ? null : px;
+  }
+
+  /// Listing photos are resized to this width when picked.
+  static const maxUploadWidth = 1600;
 }
 
 /// "₩5,000 / day" in orange, or a green FREE label.

@@ -188,7 +188,15 @@ class UserAvatar extends StatelessWidget {
     return CircleAvatar(
       radius: radius,
       backgroundColor: AppColors.primaryTint,
-      foregroundImage: url != null ? NetworkImage(_resolve(url!)) : null,
+      // Decode at display size to keep graphics memory low.
+      foregroundImage: url != null
+          ? ResizeImage(
+              NetworkImage(_resolve(url!)),
+              width: (radius * 2 * MediaQuery.devicePixelRatioOf(context))
+                  .ceil(),
+              policy: ResizeImagePolicy.fit,
+            )
+          : null,
       child: Text(
         initials,
         style: TextStyle(
