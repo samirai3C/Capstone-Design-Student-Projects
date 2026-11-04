@@ -26,22 +26,50 @@ class ItemImage extends ConsumerWidget {
   final double iconSize;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context, WidgetRef ref) => StoragePhoto(
+    url: path == null
+        ? null
+        : ref.watch(itemsRepositoryProvider).publicUrl(path!),
+    icon: iconForCategory(categorySlug),
+    iconSize: iconSize,
+  );
+
+  /// See [StoragePhoto.decodeWidthFor].
+  @visibleForTesting
+  static int? decodeWidthFor(BoxConstraints constraints, double pixelRatio) =>
+      StoragePhoto.decodeWidthFor(constraints, pixelRatio);
+}
+
+/// A photo from a public storage URL, or a tinted [icon] when there is no
+/// photo (or it fails to load).
+class StoragePhoto extends StatelessWidget {
+  const StoragePhoto({
+    super.key,
+    required this.url,
+    required this.icon,
+    this.iconSize = 36,
+  });
+
+  final String? url;
+  final IconData icon;
+  final double iconSize;
+
+  @override
+  Widget build(BuildContext context) {
     final placeholder = ColoredBox(
       color: AppColors.surfaceGrey,
       child: Center(
         child: Icon(
-          iconForCategory(categorySlug),
+          icon,
           size: iconSize,
           color: AppColors.primaryInk.withValues(alpha: 0.45),
         ),
       ),
     );
-    if (path == null) return placeholder;
-    final url = ref.watch(itemsRepositoryProvider).publicUrl(path!);
+    if (url == null) return placeholder;
     return LayoutBuilder(
       builder: (context, constraints) => CachedNetworkImage(
-        imageUrl: url,
+        imageUrl: url!,
         fit: BoxFit.cover,
         // Decode at display size, not the full 1600 px upload: full-size
         // photos in every card exhaust graphics memory, and then all

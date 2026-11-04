@@ -3,19 +3,25 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 class ConversationSummary {
   const ConversationSummary({
     required this.id,
-    required this.itemId,
     required this.itemTitle,
     required this.otherUserId,
     required this.otherUserName,
     required this.lastMessageAt,
     required this.unreadCount,
+    this.itemId,
+    this.lostFoundPostId,
+    this.lostFoundImagePath,
     this.itemImagePath,
     this.otherUserAvatar,
     this.lastMessage,
   });
 
   final String id;
-  final String itemId;
+
+  /// Exactly one of [itemId] (a listing) and [lostFoundPostId] is set.
+  final String? itemId;
+  final String? lostFoundPostId;
+  final String? lostFoundImagePath;
   final String itemTitle;
   final String? itemImagePath;
   final String otherUserId;
@@ -28,7 +34,9 @@ class ConversationSummary {
   factory ConversationSummary.fromJson(Map<String, dynamic> j) =>
       ConversationSummary(
         id: j['id'] as String,
-        itemId: j['item_id'] as String,
+        itemId: j['item_id'] as String?,
+        lostFoundPostId: j['lost_found_post_id'] as String?,
+        lostFoundImagePath: j['lost_found_image_path'] as String?,
         itemTitle: j['item_title'] as String,
         itemImagePath: j['item_image_path'] as String?,
         otherUserId: j['other_user_id'] as String,
@@ -43,17 +51,23 @@ class ConversationSummary {
 class ConversationDetails {
   const ConversationDetails({
     required this.id,
-    required this.itemId,
     required this.itemTitle,
     required this.otherUserName,
     required this.otherUserVerified,
     required this.iAmLender,
+    this.itemId,
+    this.lostFoundPostId,
+    this.lostFoundImagePath,
     this.itemImagePath,
     this.otherUserAvatar,
   });
 
   final String id;
-  final String itemId;
+
+  /// Exactly one of [itemId] (a listing) and [lostFoundPostId] is set.
+  final String? itemId;
+  final String? lostFoundPostId;
+  final String? lostFoundImagePath;
   final String itemTitle;
   final String? itemImagePath;
   final String otherUserName;
@@ -64,7 +78,9 @@ class ConversationDetails {
   factory ConversationDetails.fromJson(Map<String, dynamic> j) =>
       ConversationDetails(
         id: j['id'] as String,
-        itemId: j['item_id'] as String,
+        itemId: j['item_id'] as String?,
+        lostFoundPostId: j['lost_found_post_id'] as String?,
+        lostFoundImagePath: j['lost_found_image_path'] as String?,
         itemTitle: j['item_title'] as String,
         itemImagePath: j['item_image_path'] as String?,
         otherUserName: j['other_user_name'] as String,

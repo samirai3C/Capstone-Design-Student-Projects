@@ -17,7 +17,7 @@ class HomeScreen extends ConsumerWidget {
 
   void _openSearch(BuildContext context, WidgetRef ref) {
     ref.read(exploreFocusRequestProvider.notifier).request();
-    context.go('/explore');
+    context.push('/explore');
   }
 
   @override

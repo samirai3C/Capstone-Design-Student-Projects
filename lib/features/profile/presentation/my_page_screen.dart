@@ -123,6 +123,12 @@ class MyPageScreen extends ConsumerWidget {
                           '/my/favorites',
                         ),
                         item(
+                          Icons.travel_explore_rounded,
+                          'My Lost & Found',
+                          '/lost-found/mine',
+                          subtitle: 'Your posts and claims',
+                        ),
+                        item(
                           Icons.star_outline_rounded,
                           'Reviews',
                           '/users/${p.id}',

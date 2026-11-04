@@ -8,6 +8,8 @@ import 'package:borrowsafe/features/borrowing/providers/borrowing_providers.dart
 import 'package:borrowsafe/features/chat/data/chat_repository.dart';
 import 'package:borrowsafe/features/chat/providers/chat_providers.dart';
 import 'package:borrowsafe/features/listings/data/explore_filters.dart';
+import 'package:borrowsafe/features/lost_found/data/lost_found_repository.dart';
+import 'package:borrowsafe/features/lost_found/providers/lost_found_providers.dart';
 import 'package:borrowsafe/features/notifications/data/notifications_repository.dart';
 import 'package:borrowsafe/features/notifications/providers/notifications_providers.dart';
 import 'package:borrowsafe/features/reviews/data/reviews_repository.dart';
@@ -322,6 +324,25 @@ class FakeChatRepository implements ChatRepository {
   Future<List<ConversationSummary>> fetchConversations() async => conversations;
 
   @override
+  Future<ConversationDetails?> fetchDetails(String conversationId) async =>
+      ConversationDetails(
+        id: conversationId,
+        itemTitle: 'Chat about $conversationId',
+        otherUserName: 'Seoyeon Park',
+        otherUserVerified: true,
+        iAmLender: false,
+        lostFoundPostId: conversationId == 'chat-lf' ? 'lf-1' : null,
+        itemId: conversationId == 'chat-lf' ? null : 'item-1',
+      );
+
+  @override
+  Stream<List<ChatMessage>> messages(String conversationId) =>
+      Stream.value(const []);
+
+  @override
+  Future<void> markRead(String conversationId) async {}
+
+  @override
   void Function() watchIncoming(String userId, void Function() onMessage) =>
       () {};
 
@@ -415,7 +436,11 @@ List<Override> fakeOverrides(
   FakeChatRepository? chat,
   FakeNotificationsRepository? notifications,
   FakeReviewsRepository? reviews,
+  FakeLostFoundRepository? lostFound,
 }) => [
+  lostFoundRepositoryProvider.overrideWithValue(
+    lostFound ?? FakeLostFoundRepository(),
+  ),
   authLinkListenerProvider.overrideWithValue(null),
   notificationsRepositoryProvider.overrideWithValue(
     notifications ?? FakeNotificationsRepository(),
@@ -433,6 +458,170 @@ List<Override> fakeOverrides(
     borrowings ?? FakeBorrowingsRepository(),
   ),
 ];
+
+/// In-memory Lost & Found that mimics the database rules used by the UI.
+class FakeLostFoundRepository implements LostFoundRepository {
+  FakeLostFoundRepository({this.userId = 'user-1'});
+
+  final String userId;
+  final posts = <LostFoundPost>[];
+  final claims = <LostFoundClaim>[];
+  final secrets = <String, String>{};
+  final created = <LostFoundDraft>[];
+  final statusChanges = <(String, LostFoundStatus)>[];
+
+  @override
+  String publicUrl(String path) => 'https://example.test/$path';
+
+  @override
+  Future<List<LostFoundPost>> fetchOpen({
+    required LostFoundKind kind,
+    LostFoundCategory? category,
+    String query = '',
+  }) async => posts
+      .where(
+        (p) =>
+            p.isOpen &&
+            p.kind == kind &&
+            (category == null || p.category == category) &&
+            (query.isEmpty ||
+                p.title.toLowerCase().contains(query.toLowerCase())),
+      )
+      .toList();
+
+  @override
+  Future<LostFoundPost?> fetchPost(String id) async =>
+      posts.where((p) => p.id == id).firstOrNull;
+
+  @override
+  Future<List<LostFoundPost>> fetchMine(String userId) async =>
+      posts.where((p) => p.authorId == userId).toList();
+
+  @override
+  Future<String?> fetchSecret(String postId) async {
+    final post = await fetchPost(postId);
+    return post?.authorId == userId ? secrets[postId] : null;
+  }
+
+  @override
+  Future<List<LostFoundClaim>> fetchClaims(String postId) async {
+    final post = await fetchPost(postId);
+    return claims
+        .where(
+          (c) =>
+              c.postId == postId &&
+              (post?.authorId == userId || c.claimantId == userId),
+        )
+        .toList();
+  }
+
+  @override
+  Future<List<LostFoundClaim>> fetchMyClaims(String userId) async => [
+    for (final c in claims.where((c) => c.claimantId == userId))
+      LostFoundClaim(
+        id: c.id,
+        postId: c.postId,
+        claimantId: c.claimantId,
+        claimantName: c.claimantName,
+        message: c.message,
+        status: c.status,
+        createdAt: c.createdAt,
+        post: posts.firstWhere((p) => p.id == c.postId),
+      ),
+  ];
+
+  @override
+  Future<String> create(String userId, LostFoundDraft d) async {
+    created.add(d);
+    final id = 'lf-${posts.length + 1}';
+    posts.add(
+      testLostFoundPost(
+        id: id,
+        authorId: userId,
+        kind: d.kind,
+        title: d.title,
+        location: d.location,
+        category: d.category,
+      ),
+    );
+    if (d.secretDetail != null && d.secretDetail!.trim().isNotEmpty) {
+      secrets[id] = d.secretDetail!.trim();
+    }
+    return id;
+  }
+
+  @override
+  Future<String?> respond(String postId, String message) async {
+    final post = (await fetchPost(postId))!;
+    final lost = post.kind == LostFoundKind.lost;
+    claims.add(
+      LostFoundClaim(
+        id: 'claim-${claims.length + 1}',
+        postId: postId,
+        claimantId: userId,
+        claimantName: 'Minjun Kim',
+        message: message,
+        status: lost ? ClaimStatus.accepted : ClaimStatus.pending,
+        createdAt: DateTime.now(),
+      ),
+    );
+    return lost ? 'chat-lf' : null;
+  }
+
+  @override
+  Future<String?> answerClaim(String claimId, {required bool accept}) async {
+    final i = claims.indexWhere((c) => c.id == claimId);
+    final c = claims[i];
+    claims[i] = LostFoundClaim(
+      id: c.id,
+      postId: c.postId,
+      claimantId: c.claimantId,
+      claimantName: c.claimantName,
+      message: c.message,
+      status: accept ? ClaimStatus.accepted : ClaimStatus.rejected,
+      createdAt: c.createdAt,
+    );
+    return accept ? 'chat-lf' : null;
+  }
+
+  @override
+  Future<void> setStatus(String postId, LostFoundStatus status) async {
+    statusChanges.add((postId, status));
+    final i = posts.indexWhere((p) => p.id == postId);
+    final p = posts[i];
+    posts[i] = testLostFoundPost(
+      id: p.id,
+      authorId: p.authorId,
+      kind: p.kind,
+      title: p.title,
+      location: p.location,
+      category: p.category,
+      status: status,
+    );
+  }
+}
+
+LostFoundPost testLostFoundPost({
+  String id = 'lf-1',
+  String authorId = 'owner-1',
+  LostFoundKind kind = LostFoundKind.found,
+  String title = 'Brown leather wallet',
+  String location = 'Central Library',
+  LostFoundCategory category = LostFoundCategory.wallet,
+  LostFoundStatus status = LostFoundStatus.open,
+}) => LostFoundPost(
+  id: id,
+  authorId: authorId,
+  authorName: authorId == 'user-1' ? 'Minjun Kim' : 'Seoyeon Park',
+  kind: kind,
+  category: category,
+  title: title,
+  description: '',
+  location: location,
+  happenedOn: kstToday(),
+  status: status,
+  createdAt: DateTime.now().subtract(const Duration(hours: 2)),
+);
 
 /// Matches what Supabase throws for a wrong password.
 const invalidCredentials = AuthException(

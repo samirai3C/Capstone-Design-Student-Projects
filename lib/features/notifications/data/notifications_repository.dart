@@ -11,6 +11,7 @@ class AppNotification {
     this.borrowingId,
     this.itemId,
     this.conversationId,
+    this.lostFoundPostId,
   });
 
   final String id;
@@ -22,11 +23,13 @@ class AppNotification {
   final String? borrowingId;
   final String? itemId;
   final String? conversationId;
+  final String? lostFoundPostId;
 
   /// Where tapping the notification should go.
   String? get route {
     if (type.startsWith('verification')) return '/verify';
     if (conversationId != null) return '/chats/$conversationId';
+    if (lostFoundPostId != null) return '/lost-found/$lostFoundPostId';
     if (borrowingId != null) return '/borrowings/$borrowingId';
     if (itemId != null) return '/items/$itemId';
     return null;
@@ -42,6 +45,7 @@ class AppNotification {
     borrowingId: j['borrowing_id'] as String?,
     itemId: j['item_id'] as String?,
     conversationId: j['conversation_id'] as String?,
+    lostFoundPostId: j['lost_found_post_id'] as String?,
   );
 }
 

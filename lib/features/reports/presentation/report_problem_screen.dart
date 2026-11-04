@@ -19,12 +19,14 @@ class ReportProblemScreen extends ConsumerStatefulWidget {
     this.borrowingId,
     this.itemId,
     this.reportedUserId,
+    this.lostFoundPostId,
     this.about,
   });
 
   final String? borrowingId;
   final String? itemId;
   final String? reportedUserId;
+  final String? lostFoundPostId;
   final String? about; // e.g. item title, shown for context
 
   @override
@@ -48,7 +50,7 @@ class _ReportProblemScreenState extends ConsumerState<ReportProblemScreen> {
           ReportType.incorrectDescription,
           ReportType.other,
         ]
-      : widget.itemId != null
+      : widget.itemId != null || widget.lostFoundPostId != null
       ? [
           ReportType.incorrectDescription,
           ReportType.inappropriateListing,
@@ -91,6 +93,7 @@ class _ReportProblemScreenState extends ConsumerState<ReportProblemScreen> {
             borrowingId: widget.borrowingId,
             itemId: widget.itemId,
             reportedUserId: widget.reportedUserId,
+            lostFoundPostId: widget.lostFoundPostId,
             photos: _photos,
           );
       ref.invalidate(myReportsProvider);

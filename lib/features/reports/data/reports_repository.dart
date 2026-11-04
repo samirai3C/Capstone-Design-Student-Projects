@@ -48,6 +48,8 @@ class Report {
     this.reportedUserId,
     this.reportedUserName,
     this.reportedUserRestricted = false,
+    this.lostFoundPostId,
+    this.lostFoundTitle,
   });
 
   final String id;
@@ -64,13 +66,16 @@ class Report {
   final String? reportedUserId;
   final String? reportedUserName;
   final bool reportedUserRestricted;
+  final String? lostFoundPostId;
+  final String? lostFoundTitle;
 
   bool get isOpen =>
       status == ReportStatus.open || status == ReportStatus.inReview;
 
   static const select =
       '*, reporter:profiles!reporter_id(full_name), '
-      'reported:profiles!reported_user_id(full_name, is_restricted), item:items(title)';
+      'reported:profiles!reported_user_id(full_name, is_restricted), item:items(title), '
+      'lost_found:lost_found_posts(title)';
 
   factory Report.fromJson(Map<String, dynamic> j) => Report(
     id: j['id'] as String,
@@ -94,6 +99,9 @@ class Report {
     reportedUserRestricted:
         (j['reported'] as Map<String, dynamic>?)?['is_restricted'] as bool? ??
         false,
+    lostFoundPostId: j['lost_found_post_id'] as String?,
+    lostFoundTitle:
+        (j['lost_found'] as Map<String, dynamic>?)?['title'] as String?,
   );
 }
 
@@ -110,6 +118,7 @@ class ReportsRepository {
     String? borrowingId,
     String? itemId,
     String? reportedUserId,
+    String? lostFoundPostId,
     List<Uint8List> photos = const [],
   }) async {
     final stamp = DateTime.now().millisecondsSinceEpoch;
@@ -132,6 +141,7 @@ class ReportsRepository {
       'borrowing_id': borrowingId,
       'item_id': itemId,
       'reported_user_id': reportedUserId,
+      'lost_found_post_id': lostFoundPostId,
       'photo_paths': paths,
     });
   }

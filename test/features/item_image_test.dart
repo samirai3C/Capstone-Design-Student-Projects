@@ -22,10 +22,7 @@ void main() {
 
     test('no resize when the box is as large as the upload', () {
       expect(
-        ItemImage.decodeWidthFor(
-          BoxConstraints.tight(const Size(430, 430)),
-          3,
-        ),
+        ItemImage.decodeWidthFor(BoxConstraints.tight(const Size(430, 430)), 3),
         isNull,
       );
     });

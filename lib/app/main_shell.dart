@@ -8,9 +8,9 @@ import '../features/notifications/providers/notifications_providers.dart';
 import '../features/verification/presentation/verification_banner.dart';
 import 'theme.dart';
 
-/// The bottom navigation: [Home] [Explore] [+ Lend] [Chats] [My Page].
+/// The bottom navigation: [Home] [Lost & Found] [+ Lend] [Chats] [My Page].
 ///
-/// Home, Explore, Chats and My Page are tabs that keep their own state
+/// Home, Lost & Found, Chats and My Page are tabs that keep their own state
 /// (scroll position etc.). "Lend" is an action: it opens the full-screen
 /// create-listing form on top of the tabs.
 class MainShell extends ConsumerWidget {
@@ -69,9 +69,9 @@ class MainShell extends ConsumerWidget {
               label: 'Home',
             ),
             const NavigationDestination(
-              icon: Icon(Icons.search),
-              selectedIcon: Icon(Icons.search_rounded),
-              label: 'Explore',
+              icon: Icon(Icons.travel_explore_outlined),
+              selectedIcon: Icon(Icons.travel_explore_rounded),
+              label: 'Lost & Found',
             ),
             NavigationDestination(
               // Emphasised Lend action: raised orange circle.

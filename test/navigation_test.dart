@@ -30,13 +30,29 @@ void main() {
         tester,
         FakeAuthRepository(userId: 'user-1', profile: testProfile()),
       );
-      for (final label in ['Home', 'Explore', 'Lend', 'Chats', 'My Page']) {
-        expect(find.text(label), findsOneWidget, reason: label);
+      for (final label in [
+        'Home',
+        'Lost & Found',
+        'Lend',
+        'Chats',
+        'My Page',
+      ]) {
+        expect(find.text(label), findsWidgets, reason: label);
       }
+      expect(find.text('Explore'), findsNothing);
 
-      await tester.tap(find.text('Explore'));
+      // The Home search bar opens Explore on top, with a back button.
+      await tester.tap(find.text('What would you like to borrow?'));
       await tester.pumpAndSettle();
-      expect(find.text('Search items'), findsOneWidget);
+      expect(find.text('Explore'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+      await tester.tap(find.byType(BackButton));
+      await tester.pumpAndSettle();
+      expect(find.byType(NavigationBar), findsOneWidget);
+
+      await tester.tap(find.text('Lost & Found'));
+      await tester.pumpAndSettle();
+      expect(find.text('No lost items posted'), findsOneWidget);
 
       await tester.tap(find.text('Chats'));
       await tester.pumpAndSettle();

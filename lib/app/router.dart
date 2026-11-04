@@ -18,6 +18,11 @@ import '../features/auth/providers/auth_providers.dart';
 import '../features/chat/presentation/chats_screen.dart';
 import '../features/explore/presentation/explore_screen.dart';
 import '../features/home/presentation/home_screen.dart';
+import '../features/lost_found/data/lost_found_repository.dart';
+import '../features/lost_found/presentation/lost_found_detail_screen.dart';
+import '../features/lost_found/presentation/lost_found_form_screen.dart';
+import '../features/lost_found/presentation/lost_found_screen.dart';
+import '../features/lost_found/presentation/my_lost_found_screen.dart';
 import '../features/borrowing/presentation/borrow_request_screen.dart';
 import '../features/borrowing/presentation/borrowing_detail_screen.dart';
 import '../features/borrowing/presentation/my_borrowings_screens.dart';
@@ -105,8 +110,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/explore',
-                builder: (_, _) => const ExploreScreen(),
+                path: '/lost-found',
+                builder: (_, _) => const LostFoundScreen(),
               ),
             ],
           ),
@@ -123,6 +128,35 @@ final routerProvider = Provider<GoRouter>((ref) {
         ],
       ),
       // Full-screen pages that cover the bottom navigation.
+      // Search & filters (opened from the Home search bar).
+      GoRoute(
+        path: '/explore',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, _) => const ExploreScreen(),
+      ),
+      GoRoute(
+        path: '/lost-found/new',
+        parentNavigatorKey: _rootNavigatorKey,
+        pageBuilder: (_, state) => MaterialPage(
+          fullscreenDialog: true,
+          child: LostFoundFormScreen(
+            initialKind: state.uri.queryParameters['kind'] == 'found'
+                ? LostFoundKind.found
+                : LostFoundKind.lost,
+          ),
+        ),
+      ),
+      GoRoute(
+        path: '/lost-found/mine',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, _) => const MyLostFoundScreen(),
+      ),
+      GoRoute(
+        path: '/lost-found/:id',
+        parentNavigatorKey: _rootNavigatorKey,
+        builder: (_, state) =>
+            LostFoundDetailScreen(postId: state.pathParameters['id']!),
+      ),
       GoRoute(
         path: '/lend',
         parentNavigatorKey: _rootNavigatorKey,
@@ -223,6 +257,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           borrowingId: state.uri.queryParameters['borrowing'],
           itemId: state.uri.queryParameters['item'],
           reportedUserId: state.uri.queryParameters['user'],
+          lostFoundPostId: state.uri.queryParameters['lostFound'],
           about: state.uri.queryParameters['about'],
         ),
       ),

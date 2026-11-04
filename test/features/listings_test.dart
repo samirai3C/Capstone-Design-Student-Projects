@@ -106,7 +106,7 @@ void main() {
     tester,
   ) async {
     await pumpApp(tester);
-    await tester.tap(find.text('Explore'));
+    await tester.tap(find.text('What would you like to borrow?'));
     await tester.pumpAndSettle();
 
     await tester.enterText(find.byKey(const Key('explore-search')), 'calc');
@@ -254,7 +254,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(tester.takeException(), isNull);
 
-    for (final tab in ['Explore', 'Chats', 'My Page', 'Home']) {
+    for (final tab in ['Lost & Found', 'Chats', 'My Page', 'Home']) {
       await tester.tap(find.text(tab).last);
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull, reason: tab);

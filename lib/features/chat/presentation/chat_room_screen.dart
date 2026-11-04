@@ -7,6 +7,8 @@ import '../../../app/theme.dart';
 import '../../../core/errors/friendly_error.dart';
 import '../../../core/widgets/common.dart';
 import '../../auth/providers/auth_providers.dart';
+import '../../lost_found/data/lost_found_repository.dart';
+import '../../lost_found/presentation/lost_found_widgets.dart';
 import '../../listings/presentation/widgets/item_widgets.dart';
 import '../data/chat_repository.dart';
 import '../providers/chat_providers.dart';
@@ -189,7 +191,11 @@ class _ItemHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => InkWell(
-    onTap: () => context.push('/items/${details.itemId}'),
+    onTap: () => context.push(
+      details.lostFoundPostId != null
+          ? '/lost-found/${details.lostFoundPostId}'
+          : '/items/${details.itemId}',
+    ),
     child: Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
@@ -198,11 +204,17 @@ class _ItemHeader extends StatelessWidget {
             borderRadius: BorderRadius.circular(8),
             child: SizedBox.square(
               dimension: 40,
-              child: ItemImage(
-                path: details.itemImagePath,
-                categorySlug: '',
-                iconSize: 18,
-              ),
+              child: details.lostFoundPostId != null
+                  ? LostFoundPhoto(
+                      path: details.lostFoundImagePath,
+                      category: LostFoundCategory.other,
+                      iconSize: 18,
+                    )
+                  : ItemImage(
+                      path: details.itemImagePath,
+                      categorySlug: '',
+                      iconSize: 18,
+                    ),
             ),
           ),
           const SizedBox(width: 10),
@@ -215,7 +227,9 @@ class _ItemHeader extends StatelessWidget {
             ),
           ),
           Text(
-            details.iAmLender ? 'Your item' : 'View item',
+            details.lostFoundPostId != null
+                ? (details.iAmLender ? 'Your post' : 'View post')
+                : (details.iAmLender ? 'Your item' : 'View item'),
             style: const TextStyle(color: AppColors.primaryInk, fontSize: 13),
           ),
         ],

@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import '../../../app/theme.dart';
 import '../../../core/utils/formatters.dart';
 import '../../../core/widgets/common.dart';
+import '../../lost_found/data/lost_found_repository.dart';
+import '../../lost_found/presentation/lost_found_widgets.dart';
 import '../../listings/presentation/widgets/item_widgets.dart';
 import '../providers/chat_providers.dart';
 
@@ -116,11 +118,17 @@ class ChatsScreen extends ConsumerWidget {
                                 borderRadius: BorderRadius.circular(8),
                                 child: SizedBox.square(
                                   dimension: 34,
-                                  child: ItemImage(
-                                    path: c.itemImagePath,
-                                    categorySlug: '',
-                                    iconSize: 16,
-                                  ),
+                                  child: c.lostFoundPostId != null
+                                      ? LostFoundPhoto(
+                                          path: c.lostFoundImagePath,
+                                          category: LostFoundCategory.other,
+                                          iconSize: 16,
+                                        )
+                                      : ItemImage(
+                                          path: c.itemImagePath,
+                                          categorySlug: '',
+                                          iconSize: 16,
+                                        ),
                                 ),
                               ),
                       ),

@@ -377,7 +377,8 @@ class _ReportCardState extends ConsumerState<_ReportCard> {
             Text(
               'From ${r.reporterName} · ${timeAgo(r.createdAt)}'
               '${r.reportedUserName != null ? '\nAbout ${r.reportedUserName}${r.reportedUserRestricted ? ' (restricted)' : ''}' : ''}'
-              '${r.itemTitle != null ? '\nItem: ${r.itemTitle}' : ''}',
+              '${r.itemTitle != null ? '\nItem: ${r.itemTitle}' : ''}'
+              '${r.lostFoundTitle != null ? '\nLost & Found: ${r.lostFoundTitle}' : ''}',
               style: const TextStyle(
                 color: AppColors.textSecondary,
                 fontSize: 13,
@@ -426,6 +427,16 @@ class _ReportCardState extends ConsumerState<_ReportCard> {
                     ),
                     onPressed: () => context.push('/items/${r.itemId}'),
                     child: const Text('View item'),
+                  ),
+                // Admins remove posts from the post's own menu.
+                if (r.lostFoundPostId != null)
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                      minimumSize: const Size(0, 40),
+                    ),
+                    onPressed: () =>
+                        context.push('/lost-found/${r.lostFoundPostId}'),
+                    child: const Text('View post'),
                   ),
                 if (r.itemId != null)
                   OutlinedButton(
