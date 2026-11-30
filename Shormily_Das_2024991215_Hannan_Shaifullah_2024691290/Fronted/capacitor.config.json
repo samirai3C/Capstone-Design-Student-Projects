@@ -1,0 +1,9 @@
+{
+  "appId": "com.seonbaeon.app",
+  "appName": "Pick My Teacher",
+  "webDir": "dist",
+  "server": {
+    "url": "https://seonbaeon-frontend.onrender.com",
+    "cleartext": false
+  }
+}

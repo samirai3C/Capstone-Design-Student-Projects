@@ -1,0 +1,304 @@
+/* SeonbaeON — unified dark premium UI system
+   Applied after legacy styles to normalize every public and dashboard route. */
+:root{
+  color-scheme:dark;
+  --sb-bg:#090e19;--sb-bg-soft:#0d1524;--sb-panel:#121e31;--sb-panel-raised:#17263d;
+  --sb-border:#293b58;--sb-text:#edf2ff;--sb-muted:#9aaac3;
+  --sb-accent:#8998ff;--sb-accent-strong:#6878ed;--sb-teal:#65d5cc;
+  --sb-shadow:0 18px 48px rgba(0,0,0,.28);--sb-radius:18px;
+}
+html,body,#root{min-height:100%;background:var(--sb-bg)!important;color:var(--sb-text)}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif}
+#root .app.theme-dark-premium{
+ min-height:100vh;background:radial-gradient(ellipse at 12% 0%,rgba(105,121,239,.13),transparent 34%),var(--sb-bg)!important;
+ color:var(--sb-text)!important;
+}
+#root .app.theme-dark-premium h1,#root .app.theme-dark-premium h2,#root .app.theme-dark-premium h3,
+#root .app.theme-dark-premium h4,#root .app.theme-dark-premium strong,#root .app.theme-dark-premium b,
+#root .app.theme-dark-premium label{color:var(--sb-text)}
+#root .app.theme-dark-premium p,#root .app.theme-dark-premium small{color:var(--sb-muted)}
+#root .app.theme-dark-premium input,#root .app.theme-dark-premium select,#root .app.theme-dark-premium textarea{
+ min-height:44px;background:#0b1423!important;color:var(--sb-text)!important;border:1px solid var(--sb-border)!important;
+ border-radius:11px!important;box-shadow:none;
+}
+#root .app.theme-dark-premium input::placeholder,#root .app.theme-dark-premium textarea::placeholder{color:#71829d!important}
+#root .app.theme-dark-premium input:focus,#root .app.theme-dark-premium select:focus,#root .app.theme-dark-premium textarea:focus{
+ outline:0;border-color:var(--sb-accent)!important;box-shadow:0 0 0 3px rgba(137,152,255,.16)!important;
+}
+#root .app.theme-dark-premium button{transition:background .18s,border-color .18s,transform .18s,box-shadow .18s}
+#root .app.theme-dark-premium button:focus-visible,#root .app.theme-dark-premium a:focus-visible{outline:2px solid var(--sb-accent);outline-offset:3px}
+
+/* Global navigation */
+#root .app.theme-dark-premium .navbar{
+ height:72px;background:rgba(10,16,29,.9)!important;border-bottom:1px solid rgba(139,158,194,.17)!important;
+ box-shadow:0 8px 28px rgba(0,0,0,.2)!important;backdrop-filter:blur(18px);
+}
+#root .app.theme-dark-premium .navbar .logo{color:#f4f6ff!important;font-weight:850;letter-spacing:-.7px}
+#root .app.theme-dark-premium .navbar .logo span{color:var(--sb-accent)!important}
+#root .app.theme-dark-premium .navbar .nav-links button,#root .app.theme-dark-premium .navbar .nav-buttons button{
+ color:#b4c0d6!important;background:transparent!important;border:0!important;font-weight:650;
+}
+#root .app.theme-dark-premium .navbar .nav-links button:hover{color:#fff!important}
+#root .app.theme-dark-premium .navbar .nav-buttons .signup-btn,
+#root .app.theme-dark-premium .primary-btn,#root .app.theme-dark-premium .auth-submit,
+#root .app.theme-dark-premium .home-cta-button,#root .app.theme-dark-premium .signup-btn{
+ color:#fff!important;background:linear-gradient(135deg,#8998ff,#6878ed)!important;
+ border:1px solid rgba(190,199,255,.22)!important;border-radius:11px!important;
+ box-shadow:0 8px 22px rgba(104,120,237,.2)!important;font-weight:750;
+}
+#root .app.theme-dark-premium .secondary-btn,#root .app.theme-dark-premium .back-home,
+#root .app.theme-dark-premium .profile-btn,#root .app.theme-dark-premium .login-btn,
+#root .app.theme-dark-premium .comparison-secondary{
+ color:#dce6fb!important;background:#192840!important;border:1px solid #344866!important;border-radius:11px!important;
+}
+#root .app.theme-dark-premium .mobile-nav-panel{background:#111d30!important;border:1px solid var(--sb-border)!important;box-shadow:var(--sb-shadow)}
+#root .app.theme-dark-premium .mobile-nav-panel button{color:var(--sb-text)!important}
+
+/* Homepage */
+#root .app.theme-dark-premium .home-premium-redesign{background:transparent!important;color:var(--sb-text)!important}
+#root .app.theme-dark-premium .home-premium-redesign .hero-section{
+ background:radial-gradient(ellipse at 76% 32%,rgba(111,126,255,.2),transparent 38%),linear-gradient(135deg,#0d1729,#0a1020)!important;
+ color:var(--sb-text)!important;
+}
+#root .app.theme-dark-premium .home-premium-redesign .hero-content h1{color:#f5f7ff!important;letter-spacing:-2.3px}
+#root .app.theme-dark-premium .home-premium-redesign .hero-content h1 span{color:#a5afff!important}
+#root .app.theme-dark-premium .home-premium-redesign .hero-text{color:#aab8d0!important;line-height:1.8}
+#root .app.theme-dark-premium .home-premium-redesign .small-title,
+#root .app.theme-dark-premium .home-premium-redesign .home-eyebrow{color:#aab4ff!important;letter-spacing:.15em}
+#root .app.theme-dark-premium .home-premium-redesign .hero-card{
+ background:linear-gradient(145deg,#1c2b48,#111c30)!important;color:#eef3ff!important;
+ border:1px solid #35496c!important;border-radius:24px!important;box-shadow:0 28px 70px rgba(0,0,0,.38)!important;
+}
+#root .app.theme-dark-premium .home-premium-redesign .hero-card :where(h2,strong,b,p,small,span){color:#eaf0ff!important}
+#root .app.theme-dark-premium .home-premium-redesign .hero-card .preview-label,
+#root .app.theme-dark-premium .home-premium-redesign .hero-card .hero-preview-foot{color:#a4b3ce!important}
+#root .app.theme-dark-premium .home-premium-redesign .home-categories-section,
+#root .app.theme-dark-premium .home-premium-redesign .how-section{background:var(--sb-bg)!important;color:var(--sb-text)!important}
+#root .app.theme-dark-premium .home-premium-redesign .home-category-card,
+#root .app.theme-dark-premium .home-premium-redesign .step{
+ background:linear-gradient(145deg,#152239,#101a2c)!important;color:var(--sb-text)!important;
+ border:1px solid var(--sb-border)!important;border-radius:18px!important;box-shadow:var(--sb-shadow)!important;
+}
+#root .app.theme-dark-premium .home-premium-redesign .home-category-card strong,
+#root .app.theme-dark-premium .home-premium-redesign .step h3{color:#f0f3ff!important}
+#root .app.theme-dark-premium .home-premium-redesign .home-final-cta{
+ background:linear-gradient(120deg,#1d2c4b,#17243b)!important;color:var(--sb-text)!important;border:1px solid #35496c!important;border-radius:24px!important;
+}
+#root .app.theme-dark-premium .home-premium-redesign .home-final-cta :where(h2,p){color:var(--sb-text)!important}
+#root .app.theme-dark-premium .home-premium-redesign .home-premium-footer{background:#080d17!important;color:var(--sb-muted)!important;border-top:1px solid var(--sb-border)!important}
+
+/* Login and registration */
+#root .app.theme-dark-premium .auth-page{
+ min-height:calc(100vh - 72px)!important;background:radial-gradient(ellipse at 50% 0%,rgba(112,128,255,.17),transparent 48%),var(--sb-bg)!important;
+}
+#root .app.theme-dark-premium .auth-page .auth-card{
+ background:linear-gradient(150deg,#17263f,#101a2b)!important;color:var(--sb-text)!important;
+ border:1px solid #30425f!important;border-radius:23px!important;box-shadow:var(--sb-shadow)!important;
+}
+#root .app.theme-dark-premium .auth-page .auth-card :where(h1,h2,h3,label,strong){color:var(--sb-text)!important}
+#root .app.theme-dark-premium .auth-page .auth-card p{color:var(--sb-muted)!important}
+#root .app.theme-dark-premium .auth-logo{color:#f4f6ff!important;font-weight:850}
+#root .app.theme-dark-premium .auth-logo span{color:var(--sb-accent)!important}
+#root .app.theme-dark-premium .auth-switch{color:var(--sb-muted)!important}
+#root .app.theme-dark-premium .auth-switch button{color:#aeb7ff!important}
+
+/* Teacher discovery and public profile */
+#root .app.theme-dark-premium .teachers-page.teacher-search-redesign,
+#root .app.theme-dark-premium .profile-page.teacher-profile-redesign{background:transparent!important;color:var(--sb-text)!important}
+#root .app.theme-dark-premium .teachers-page.teacher-search-redesign .teachers-header h1{color:var(--sb-text)!important}
+#root .app.theme-dark-premium .teachers-page.teacher-search-redesign .teachers-header .small-title{color:#a8b2ff!important}
+#root .app.theme-dark-premium .teachers-page.teacher-search-redesign .search-top,
+#root .app.theme-dark-premium .teachers-page.teacher-search-redesign .teacher-card,
+#root .app.theme-dark-premium .teachers-page.teacher-search-redesign .compare-bar,
+#root .app.theme-dark-premium .teachers-page.teacher-search-redesign .no-results,
+#root .app.theme-dark-premium .teacher-profile-redesign .profile-header,
+#root .app.theme-dark-premium .teacher-profile-redesign .profile-section,
+#root .app.theme-dark-premium .teacher-profile-redesign .booking-card,
+#root .app.theme-dark-premium .teacher-profile-redesign .quick-info{
+ background:linear-gradient(145deg,#17263e,#111c2e)!important;color:var(--sb-text)!important;
+ border:1px solid var(--sb-border)!important;border-radius:18px!important;box-shadow:var(--sb-shadow)!important;
+}
+#root .app.theme-dark-premium .teachers-page.teacher-search-redesign .teacher-card :where(h2,h3,strong,b),
+#root .app.theme-dark-premium .teacher-profile-redesign :where(h1,h2,h3,strong,b){color:var(--sb-text)!important;-webkit-text-fill-color:var(--sb-text)!important}
+#root .app.theme-dark-premium .teachers-page.teacher-search-redesign .teacher-card :where(p,small,span),
+#root .app.theme-dark-premium .teacher-profile-redesign :where(p,small){color:var(--sb-muted)!important;-webkit-text-fill-color:var(--sb-muted)!important}
+#root .app.theme-dark-premium .teachers-page.teacher-search-redesign .teacher-card .teacher-stats{border-color:var(--sb-border)!important}
+#root .app.theme-dark-premium .teachers-page.teacher-search-redesign .teacher-card .teacher-avatar,
+#root .app.theme-dark-premium .teacher-profile-redesign .profile-avatar{background:#29395d!important;color:#e2e8ff!important}
+#root .app.theme-dark-premium .teachers-page.teacher-search-redesign .teacher-card .rating,
+#root .app.theme-dark-premium .teachers-page.teacher-search-redesign .teacher-card .teacher-tags span,
+#root .app.theme-dark-premium .teacher-profile-redesign .profile-tags span{background:#243451!important;color:#d0daf2!important;border:1px solid #3b4f70!important}
+#root .app.theme-dark-premium .teacher-profile-redesign .profile-sidebar .booking-card,
+#root .app.theme-dark-premium .teacher-profile-redesign .profile-sidebar .quick-info{background:linear-gradient(145deg,#17263e,#111c2e)!important}
+#root .app.theme-dark-premium .teacher-profile-redesign .profile-sidebar .booking-card h2,
+#root .app.theme-dark-premium .teacher-profile-redesign .profile-sidebar .quick-info h3{color:var(--sb-text)!important;-webkit-text-fill-color:var(--sb-text)!important}
+#root .app.theme-dark-premium .teacher-profile-redesign .profile-sidebar .quick-info>div{border-color:var(--sb-border)!important}
+#root .app.theme-dark-premium .teacher-profile-redesign .profile-sidebar .quick-info strong{color:#dce6fb!important}
+
+/* Student, teacher and admin dashboards */
+#root .app.theme-dark-premium .student-dashboard-redesign,
+#root .app.theme-dark-premium .teacher-dashboard-redesign,
+#root .app.theme-dark-premium .admin-dashboard-redesign,
+#root .app.theme-dark-premium .workspace-premium-shell{background:transparent!important;color:var(--sb-text)!important}
+#root .app.theme-dark-premium .workspace-premium-shell{padding:clamp(24px,4vw,42px) 20px!important}
+#root .app.theme-dark-premium .workspace-premium-shell :where(h1,h2,h3,strong,b){color:var(--sb-text)!important}
+#root .app.theme-dark-premium .workspace-premium-shell p{color:var(--sb-muted)!important}
+#root .app.theme-dark-premium .student-dashboard-redesign .card,
+#root .app.theme-dark-premium .teacher-dashboard-redesign .card,
+#root .app.theme-dark-premium .admin-dashboard-redesign .card,
+#root .app.theme-dark-premium .admin-dashboard-redesign article.admin-consultation-card,
+#root .app.theme-dark-premium .admin-dashboard-redesign .admin-consultations-panel,
+#root .app.theme-dark-premium .admin-dashboard-redesign .admin-student-details,
+#root .app.theme-dark-premium .admin-dashboard-redesign .admin-decision-history{
+ background:linear-gradient(145deg,#17263e,#111c2e)!important;color:var(--sb-text)!important;
+ border:1px solid var(--sb-border)!important;border-radius:18px!important;box-shadow:var(--sb-shadow)!important;
+}
+#root .app.theme-dark-premium .student-dashboard-redesign .card :where(h1,h2,h3,strong,b),
+#root .app.theme-dark-premium .teacher-dashboard-redesign .card :where(h1,h2,h3,strong,b),
+#root .app.theme-dark-premium .admin-dashboard-redesign .card :where(h1,h2,h3,strong,b){color:var(--sb-text)!important}
+#root .app.theme-dark-premium .student-dashboard-redesign .card p,
+#root .app.theme-dark-premium .teacher-dashboard-redesign .card p,
+#root .app.theme-dark-premium .admin-dashboard-redesign .card p{color:var(--sb-muted)!important}
+#root .app.theme-dark-premium .dashboard-card-label,
+#root .app.theme-dark-premium .admin-section-heading .eyebrow,
+#root .app.theme-dark-premium .admin-consultations-heading .eyebrow{color:#aab4ff!important;letter-spacing:.12em;font-weight:800}
+#root .app.theme-dark-premium .admin-dashboard-redesign .admin-teacher-row{
+ background:#142239!important;border:1px solid var(--sb-border)!important;border-radius:13px!important;
+}
+#root .app.theme-dark-premium .admin-dashboard-redesign .admin-teacher-row :where(strong,span,p,small){color:var(--sb-text)!important}
+#root .app.theme-dark-premium .admin-dashboard-redesign .admin-consultation-meta{border-color:var(--sb-border)!important;color:var(--sb-muted)!important}
+#root .app.theme-dark-premium .admin-dashboard-redesign .admin-consultation-meta b{color:#aab7d1!important}
+#root .app.theme-dark-premium .admin-dashboard-redesign .admin-consultation-footer{border-color:var(--sb-border)!important;color:var(--sb-muted)!important}
+#root .app.theme-dark-premium .admin-dashboard-redesign .admin-total-count{background:#1b2c47!important;color:#dce6fb!important;border:1px solid var(--sb-border)!important}
+#root .app.theme-dark-premium .admin-dashboard-redesign .admin-secondary-action,
+#root .app.theme-dark-premium .admin-dashboard-redesign .admin-status-action,
+#root .app.theme-dark-premium .admin-dashboard-redesign .admin-remove-action{
+ background:#20324e!important;color:#dce6fb!important;border:1px solid #3b4f70!important;border-radius:10px!important;
+}
+#root .app.theme-dark-premium .admin-dashboard-redesign .admin-status-action.selected{background:#6878ed!important;color:#fff!important}
+#root .app.theme-dark-premium .admin-dashboard-redesign .admin-consultation-filters{background:#0f1a2b!important;border-color:var(--sb-border)!important}
+#root .app.theme-dark-premium .workspace-premium-shell .login-btn{background:#1b2b45!important;color:#eaf0ff!important;border:1px solid #354967!important;border-radius:10px!important}
+
+/* Tables, notifications, overlays and miscellaneous panels */
+#root .app.theme-dark-premium :where(.notification-panel,.notification-center,.notification-item,.consultation-modal,.compare-modal,
+ .review-card,.review-form-card,.demo-library,.style-card,.admin-empty-state,.empty-state){
+ background:#142239!important;color:var(--sb-text)!important;border-color:var(--sb-border)!important;
+}
+#root .app.theme-dark-premium :where(.notification-content,.notification-delete){color:var(--sb-text)!important}
+#root .app.theme-dark-premium :where(.compare-overlay,.consultation-overlay){background:rgba(2,6,14,.8)!important;backdrop-filter:blur(8px)}
+#root .app.theme-dark-premium table th{background:#1b2c47!important;color:#dce6fb!important}
+#root .app.theme-dark-premium table td,#root .app.theme-dark-premium table th,
+#root .app.theme-dark-premium hr{border-color:var(--sb-border)!important}
+#root .app.theme-dark-premium :where(.danger-outline-btn,.admin-remove-action){background:#351e2d!important;color:#ffb9c5!important;border:1px solid #704052!important;border-radius:10px!important}
+#root .app.theme-dark-premium .status-pill,#root .app.theme-dark-premium .admin-status-badge{border:1px solid rgba(160,180,220,.18)!important}
+#root .app.theme-dark-premium .form-error{color:#ff9ba8!important}
+
+/* Responsive polish */
+@media(max-width:900px){
+ #root .app.theme-dark-premium .teachers-page.teacher-search-redesign .teacher-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ #root .app.theme-dark-premium .teacher-profile-redesign .profile-layout{grid-template-columns:1fr!important}
+}
+@media(max-width:640px){
+ #root .app.theme-dark-premium .navbar{height:66px!important;padding:0 16px!important}
+ #root .app.theme-dark-premium .home-premium-redesign .hero-content h1{font-size:clamp(38px,11vw,54px)!important;letter-spacing:-1.7px!important}
+ #root .app.theme-dark-premium .teachers-page.teacher-search-redesign .teacher-grid{grid-template-columns:1fr!important}
+ #root .app.theme-dark-premium .teachers-page.teacher-search-redesign .search-top{grid-template-columns:1fr!important}
+ #root .app.theme-dark-premium .teacher-profile-redesign .profile-header{flex-direction:column!important;align-items:flex-start!important}
+ #root .app.theme-dark-premium .teacher-profile-redesign .profile-sidebar{position:static!important}
+ #root .app.theme-dark-premium .auth-page .auth-card{padding:25px 20px!important}
+ #root .app.theme-dark-premium .student-dashboard-redesign .card,
+ #root .app.theme-dark-premium .teacher-dashboard-redesign .card,
+ #root .app.theme-dark-premium .admin-dashboard-redesign .card{padding:18px!important}
+}
+
+/* Student reviews — dark premium treatment */
+.teacher-profile-redesign .profile-section:has(.review-form-card) {
+  background: linear-gradient(145deg,#111c2d 0%,#0c1524 100%);
+  border: 1px solid rgba(148,163,184,.18);
+  border-radius: 22px;
+  padding: clamp(18px,3vw,28px);
+  box-shadow: 0 18px 48px rgba(0,0,0,.22);
+}
+.teacher-profile-redesign .profile-section:has(.review-form-card) .section-title-row h2,
+.teacher-profile-redesign .profile-section:has(.review-form-card) .review-form-card h3 { color:#f5f7fb; }
+.teacher-profile-redesign .profile-section:has(.review-form-card) .section-title-row p,
+.teacher-profile-redesign .profile-section:has(.review-form-card) .review-card small { color:#9aaac0; }
+.teacher-profile-redesign .profile-section:has(.review-form-card) .review-summary {
+  color:#f4d28d;background:#253247;border:1px solid #46546b;border-radius:999px;padding:8px 13px;font-weight:750;
+}
+.teacher-profile-redesign .profile-section:has(.review-form-card) .review-card,
+.teacher-profile-redesign .profile-section:has(.review-form-card) .review-form-card {
+  background:#162338;border:1px solid #2b3a50;border-radius:16px;color:#e8eef7;padding:18px;margin-top:13px;
+}
+.teacher-profile-redesign .profile-section:has(.review-form-card) .review-top strong {color:#f7f8fb}
+.teacher-profile-redesign .profile-section:has(.review-form-card) .review-top span {color:#f3c978;font-weight:750}
+.teacher-profile-redesign .profile-section:has(.review-form-card) .review-card p,
+.teacher-profile-redesign .profile-section:has(.review-form-card) .review-form-card p {color:#c5d0df;line-height:1.7}
+.teacher-profile-redesign .profile-section:has(.review-form-card) .review-form-card input,
+.teacher-profile-redesign .profile-section:has(.review-form-card) .review-form-card textarea,
+.teacher-profile-redesign .profile-section:has(.review-form-card) .review-form-card select {
+  background:#0b1422!important;color:#edf2f9!important;border:1px solid #35465e!important;border-radius:12px;
+}
+.teacher-profile-redesign .profile-section:has(.review-form-card) .review-form-card textarea::placeholder {color:#788aa3}
+.teacher-profile-redesign .review-star-picker {display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 15px}
+.teacher-profile-redesign .review-star-label {color:#d9e3f0;font-size:13px;font-weight:700}
+.teacher-profile-redesign .review-star-buttons {display:flex;gap:5px}
+.teacher-profile-redesign .review-star-buttons button {border:0;background:transparent;color:#53647c;font-size:29px;line-height:1;padding:2px;cursor:pointer;transition:transform .15s,color .15s}
+.teacher-profile-redesign .review-star-buttons button.is-selected {color:#f4c66e}
+.teacher-profile-redesign .review-star-buttons button:hover {transform:translateY(-2px);color:#ffda8c}
+.teacher-profile-redesign .review-star-value {color:#f4d28d;font-size:13px;font-weight:800}
+.teacher-profile-redesign .profile-section:has(.review-form-card) .review-form-card form {display:grid;gap:12px}
+.teacher-profile-redesign .profile-section:has(.review-form-card) .review-form-card .submit-consultation {background:linear-gradient(135deg,#e9c47e,#c99a4d);color:#172235;border:0;border-radius:12px;font-weight:800}
+
+
+/* Fix mobile navigation icon alignment in the dark dashboard */
+@media (max-width: 760px) {
+  .app.theme-dark-premium .mobile-menu-button {
+    position: relative !important;
+    display: block !important;
+    flex: 0 0 44px !important;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    padding: 0 !important;
+    overflow: visible !important;
+  }
+
+  .app.theme-dark-premium .mobile-menu-button span {
+    position: absolute !important;
+    top: 50% !important;
+    left: 50% !important;
+    display: block !important;
+    width: 20px !important;
+    height: 2px !important;
+    margin: 0 !important;
+    border-radius: 2px !important;
+    transform: translate(-50%, -50%) !important;
+    transition: transform .18s ease, opacity .18s ease !important;
+  }
+
+  .app.theme-dark-premium .mobile-menu-button span:nth-child(1) {
+    transform: translate(-50%, calc(-50% - 6px)) !important;
+  }
+
+  .app.theme-dark-premium .mobile-menu-button span:nth-child(2) {
+    transform: translate(-50%, -50%) !important;
+  }
+
+  .app.theme-dark-premium .mobile-menu-button span:nth-child(3) {
+    transform: translate(-50%, calc(-50% + 6px)) !important;
+  }
+
+  .app.theme-dark-premium .mobile-menu-button.mobile-menu-open span:nth-child(1) {
+    transform: translate(-50%, -50%) rotate(45deg) !important;
+  }
+
+  .app.theme-dark-premium .mobile-menu-button.mobile-menu-open span:nth-child(2) {
+    opacity: 0 !important;
+  }
+
+  .app.theme-dark-premium .mobile-menu-button.mobile-menu-open span:nth-child(3) {
+    transform: translate(-50%, -50%) rotate(-45deg) !important;
+  }
+}
